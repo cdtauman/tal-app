@@ -1,0 +1,212 @@
+/** What the month grid shows: days, words, holidays and coloured bands. No texts and no layout here. */
+import {
+  civilFromDay, clockChangeOn, dayFromCivil, dayFromHebrew, dayFromIso, daysInMonth, hebrewFromDay, holidaysOn,
+  instantFromLocal, minutesFromTime, nextMonth, NoSunTimesError, onahTimes, previousMonth, sunrise, sunset, weekdayOfDay,
+  type EngineResult, type ExpectedOnah, type GeoLocation, type Holiday, type HolidayPlace, type OnahKind,
+} from '../../engine/src/index.ts';
+import type { AppData, CustomOnah, Settings } from '../core/model.ts';
+
+export interface MonthRef {
+  calendar: 'civil' | 'hebrew';
+  year: number;
+  month: number;
+}
+
+export function monthOfDay(day: number, calendar: MonthRef['calendar']): MonthRef {
+  const { year, month } = calendar === 'civil' ? civilFromDay(day) : hebrewFromDay(day);
+  return { calendar, year, month };
+}
+
+export function shiftMonth(ref: MonthRef, by: 1 | -1): MonthRef {
+  if (ref.calendar === 'hebrew') {
+    return { calendar: 'hebrew', ...(by === 1 ? nextMonth(ref.year, ref.month) : previousMonth(ref.year, ref.month)) };
+  }
+  const index = ref.year * 12 + ref.month - 1 + by;
+  return { calendar: 'civil', year: Math.floor(index / 12), month: (index % 12) + 1 };
+}
+
+/** First and last day of the month. */
+export function monthRange(ref: MonthRef): { first: number; last: number } {
+  if (ref.calendar === 'hebrew') {
+    const first = dayFromHebrew(ref.year, ref.month, 1);
+    return { first, last: first + daysInMonth(ref.year, ref.month) - 1 };
+  }
+  const next = shiftMonth(ref, 1);
+  return { first: dayFromCivil(ref.year, ref.month, 1), last: dayFromCivil(next.year, next.month, 1) - 1 };
+}
+
+/** Weeks from Sunday to Saturday that cover the month. */
+export function monthWeeks(ref: MonthRef): number[][] {
+  const { first, last } = monthRange(ref);
+  const weeks: number[][] = [];
+  for (let day = first - weekdayOfDay(first); day <= last; day += 7) weeks.push([0, 1, 2, 3, 4, 5, 6].map((i) => day + i));
+  return weeks;
+}
+
+/** Months of the other calendar that this month touches. */
+export function coveredMonths(ref: MonthRef): MonthRef[] {
+  const { first, last } = monthRange(ref);
+  const other = ref.calendar === 'civil' ? 'hebrew' : 'civil';
+  const out = [monthOfDay(first, other)];
+  for (let day = first + 1; day <= last; day++) {
+    const m = monthOfDay(day, other);
+    if (m.month !== out[out.length - 1]!.month) out.push(m);
+  }
+  return out;
+}
+
+export function holidayPlace(settings: Settings): HolidayPlace {
+  if (settings.holidays !== 'auto') return settings.holidays;
+  return settings.location.tz === 'Asia/Jerusalem' ? 'israel' : 'diaspora';
+}
+
+export type BandKind = 'niddah' | 'clean' | OnahKind | 'orZarua' | 'custom';
+
+export interface Band {
+  kind: BandKind;
+  /** Position in days: 20700.5 is noon of day 20700. */
+  start: number;
+  end: number;
+  onah?: ExpectedOnah;
+  custom?: CustomOnah;
+}
+
+const position = (m: { day: number; minutes: number }): number => m.day + m.minutes / 1440;
+
+/** The place whose sunset and sunrise apply to what is recorded; before any record, the place in settings. */
+export const activeLocation = (data: AppData): GeoLocation =>
+  data.cycles[data.cycles.length - 1]?.location ?? data.settings.location;
+
+export function customOnahTimes(o: CustomOnah, location: GeoLocation) {
+  return onahTimes(dayFromIso(o.date), o.part, location);
+}
+
+/** Every band, for the whole history. The month view keeps the ones it needs. */
+export function allBands(data: AppData, result: EngineResult, today: number): Band[] {
+  const out: Band[] = [];
+  const place = activeLocation(data);
+  result.cycles.forEach((c, i) => {
+    const started = dayFromIso(c.sighting.date) + minutesFromTime(c.sighting.time) / 1440;
+    const next = result.cycles[i + 1];
+    if (c.hefsekDay === undefined) {
+      const until = next ? next.day : Math.max(today + 1, Math.floor(started) + 1);
+      out.push({ kind: 'niddah', start: started, end: until });
+      return;
+    }
+    const hefsek = position(sunset(c.hefsekDay, c.sighting.location));
+    const cleanEnd = position(sunset(c.hefsekDay + 7, c.sighting.location));
+    const nextStart = next ? dayFromIso(next.sighting.date) + minutesFromTime(next.sighting.time) / 1440 : Infinity;
+    out.push({ kind: 'niddah', start: started, end: hefsek });
+    out.push({ kind: 'clean', start: hefsek, end: Math.min(cleanEnd, nextStart) });
+  });
+  for (const o of result.expected) {
+    out.push({ kind: o.orZarua ? 'orZarua' : o.kind, start: position(o.from), end: position(o.to), onah: o });
+  }
+  for (const custom of data.customOnot) {
+    try {
+      const t = customOnahTimes(custom, place);
+      out.push({ kind: 'custom', start: position(t.from), end: position(t.to), custom });
+    } catch (e) {
+      if (!(e instanceof NoSunTimesError)) throw e;
+    }
+  }
+  return out;
+}
+
+export interface PlacedBand extends Band {
+  /** Position inside the week, 0 to 7. */
+  from: number;
+  to: number;
+  lane: number;
+  /** The band goes on before or after this week. */
+  continuesBefore: boolean;
+  continuesAfter: boolean;
+}
+
+/** Bands of one week. Onot get a lane each, so that none hides another; niddah and clean days are a background. */
+export function weekBands(bands: readonly Band[], firstDay: number): { background: PlacedBand[]; lanes: PlacedBand[]; laneCount: number } {
+  const place = (b: Band, lane: number): PlacedBand => ({
+    ...b,
+    lane,
+    from: Math.max(0, b.start - firstDay),
+    to: Math.min(7, b.end - firstDay),
+    continuesBefore: b.start < firstDay,
+    continuesAfter: b.end > firstDay + 7,
+  });
+  const here = bands.filter((b) => b.end > firstDay && b.start < firstDay + 7);
+  const ends: number[] = [];
+  const lanes = here
+    .filter((b) => b.kind !== 'niddah' && b.kind !== 'clean')
+    .sort((a, b) => a.start - b.start || b.end - a.end)
+    .map((b) => {
+      let lane = ends.findIndex((end) => end <= b.start + 1e-6);
+      if (lane < 0) lane = ends.length;
+      ends[lane] = b.end;
+      return place(b, lane);
+    });
+  return { background: here.filter((b) => b.kind === 'niddah' || b.kind === 'clean').map((b) => place(b, 0)), lanes, laneCount: ends.length };
+}
+
+export type DayWord =
+  | 'sighting' | 'hefsek' | 'hefsekPossible' | 'immersion' | 'immersionPostponed' | 'mikvehClosed' | 'ovulation'
+  | 'summerTime' | 'winterTime';
+
+export interface DayInfo {
+  day: number;
+  words: DayWord[];
+  holidays: Holiday[];
+  hasNote: boolean;
+  hasObservation: boolean;
+  /** Fractions of the civil day, or null where the sun does not rise or set. */
+  sun: { rise: number; set: number } | null;
+}
+
+export function dayInfo(day: number, data: AppData, result: EngineResult): DayInfo {
+  const words: DayWord[] = [];
+  for (const c of result.cycles) {
+    if (dayFromIso(c.sighting.date) === day) words.push('sighting');
+    if (c.hefsekDay === day) words.push('hefsek');
+  }
+  if (result.next.action === 'hefsek' && result.next.earliestDay === day) words.push('hefsekPossible');
+  if (result.immersion) {
+    if (result.immersion.eveningDay === day) words.push('immersion');
+    for (const p of result.immersion.postponed) {
+      if (p.eveningDay === day) words.push(p.reason === 'expectedOnah' ? 'immersionPostponed' : 'mikvehClosed');
+    }
+  }
+  if (result.ovulationDay === day) words.push('ovulation');
+  const place = activeLocation(data);
+  const change = clockChangeOn(day, place.tz);
+  if (change !== 0) words.push(change > 0 ? 'summerTime' : 'winterTime');
+  let sun: DayInfo['sun'] = null;
+  try {
+    sun = { rise: sunrise(day, place).minutes / 1440, set: sunset(day, place).minutes / 1440 };
+  } catch (e) {
+    if (!(e instanceof NoSunTimesError)) throw e;
+  }
+  return {
+    day,
+    words,
+    holidays: holidaysOn(day, holidayPlace(data.settings)),
+    hasNote: data.notes.some((n) => dayFromIso(n.date) === day),
+    hasObservation: data.observations.some((o) => dayFromIso(o.date) === day),
+    sun,
+  };
+}
+
+/** Onot that touch a civil day, earliest first. */
+export const bandsOnDay = (bands: readonly Band[], day: number): Band[] =>
+  bands.filter((b) => b.kind !== 'niddah' && b.kind !== 'clean' && b.end > day && b.start < day + 1).sort((a, b) => a.start - b.start);
+
+/** Which of the seven clean days a civil date is (1 to 7), or null. */
+export function cleanDayNumber(day: number, result: EngineResult): number | null {
+  for (const c of result.cycles) {
+    if (c.hefsekDay === undefined) continue;
+    const n = day - c.hefsekDay;
+    if (n >= 1 && n <= 7) return n;
+  }
+  return null;
+}
+
+export const isFuture = (date: string, time: string, tz: string, now: number = Date.now()): boolean =>
+  instantFromLocal(dayFromIso(date), minutesFromTime(time), tz) > now;

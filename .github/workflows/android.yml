@@ -51,7 +51,7 @@ jobs:
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/aapt2" dump permissions "$apk" | tee permissions.txt
-          ! grep -qE "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)" permissions.txt
+          if grep -E "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)" permissions.txt; then exit 1; fi
           "$tools/apksigner" verify --print-certs "$apk" | head -2
           sha256sum "$apk"
           mv "$apk" tal-test.apk

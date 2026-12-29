@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { dayFromIso, minhagById } from '../engine/src/index.ts';
+import { computeHistory } from '../src/core/history.ts';
+import { DEFAULT_LOCATION, emptyData, type AppData, type StoredCycle } from '../src/core/model.ts';
+import { calendarFile, history, historyCsv, partnerMessage, readDate, readHistory, readTime, summary } from '../src/logic/exports.ts';
+
+const today = dayFromIso('2026-12-29');
+const all = { from: dayFromIso('2026-01-01'), to: dayFromIso('2027-01-01') };
+
+function sample(): AppData {
+  const data = emptyData('he', structuredClone(minhagById('willig').settings));
+  data.settings.minhag = 'willig';
+  const cycle = (id: string, date: string, hefsek: string, extra: Partial<StoredCycle> = {}): StoredCycle => ({
+    id, date, time: '09:00', location: DEFAULT_LOCATION, decisions: [], hefsek: { id: `h${id}`, date: hefsek }, ...extra,
+  });
+  data.cycles = [
+    cycle('a', '2026-10-20', '2026-10-25'),
+    cycle('b', '2026-11-16', '2026-11-21', { note: 'סוד <b>"פרטי"</b>, =1+1' }),
+    cycle('c', '2026-12-21', '2026-12-25', { birth: true }),
+  ];
+  data.observations = [{ id: 'o', date: '2026-12-27', type: 'question', text: 'שאלה פתוחה', answered: false }];
+  return data;
+}
+const run = (data: AppData) => computeHistory(data.cycles, data.settings.rules, false).result;
+
+test('personal notes and questions stay out unless they were chosen', () => {
+  const data = sample();
+  const result = run(data);
+  for (const format of ['text', 'html'] as const) {
+    const closed = history(data, result, today, { range: all, notes: false }, format)
+      + summary(data, result, today, { range: all, notes: false, questions: false }, format);
+    assert.ok(!closed.includes('סוד') && !closed.includes('שאלה פתוחה'));
+  }
+  assert.ok(!historyCsv(data, { range: all, notes: false }).includes('סוד'));
+  const open = summary(data, result, today, { range: all, notes: true, questions: true }, 'text');
+  assert.ok(open.includes('סוד') && open.includes('שאלה פתוחה'));
+});
+
+test('only the chosen range is written', () => {
+  const data = sample();
+  const range = { from: dayFromIso('2026-11-01'), to: dayFromIso('2026-11-30') };
+  const text = history(data, run(data), today, { range, notes: false }, 'text');
+  assert.ok(text.includes('16.11.2026') && !text.includes('20.10.2026') && !text.includes('21.12.2026'));
+  assert.equal(historyCsv(data, { range, notes: false }).trim().split('\r\n').length, 2);
+});
+
+test('what the user typed cannot become markup in a printed page', () => {
+  const data = sample();
+  const html = history(data, run(data), today, { range: all, notes: true }, 'html');
+  assert.ok(!html.includes('<b>') && html.includes('&lt;b&gt;'));
+  assert.ok(html.includes('dir="rtl"'));
+});
+
+test('a table file comes back exactly as it was', () => {
+  const data = sample();
+  const back = readHistory(historyCsv(data, { range: all, notes: true }), { ...DEFAULT_LOCATION, name: 'אחר' });
+  assert.deepEqual(back.problems, []);
+  const strip = (list: StoredCycle[]) => list.map(({ id: _i, hefsek, ...c }) => ({ ...c, hefsek: hefsek?.date }));
+  assert.deepEqual(strip(back.cycles), strip(data.cycles));
+});
+
+test('a note that starts like a formula is neutral in the file and whole again after reading', () => {
+  const data = sample();
+  data.cycles[0]!.note = '=HYPERLINK("x")';
+  const csv = historyCsv(data, { range: all, notes: true });
+  assert.ok(!/(^|,)"?=/m.test(csv));
+  assert.equal(readHistory(csv, DEFAULT_LOCATION).cycles[0]!.note, '=HYPERLINK("x")');
+});
+
+test('typed lines are read, and doubtful ones are reported instead of guessed', () => {
+  const { cycles, problems } = readHistory('20.10.2026 9:30 25.10.2026\n16/11/26 20:15\n\n31.2.2026 10:00\n5.12.2026\n6.12.2026 10:00 40.1.2026', DEFAULT_LOCATION);
+  assert.deepEqual(cycles.map((c) => [c.date, c.time, c.hefsek?.date]), [
+    ['2026-10-20', '09:30', '2026-10-25'], ['2026-11-16', '20:15', undefined],
+  ]);
+  assert.deepEqual(problems.map((p) => [p.line, p.type]), [[4, 'date'], [5, 'time'], [6, 'hefsek']]);
+  assert.equal(readDate('2026-02-30'), null);
+  assert.equal(readTime('24:00'), null);
+});
+
+test('the calendar file holds only what was chosen, in neutral words', () => {
+  const data = sample();
+  const result = run(data);
+  const now = Date.UTC(2026, 11, 29);
+  const file = calendarFile(data, result, today, { hefsek: true, immersion: true, onot: true, discreet: true }, now);
+  assert.ok(file.startsWith('BEGIN:VCALENDAR\r\n') && file.endsWith('END:VCALENDAR\r\n'));
+  for (const real of ['טבילה', 'עונת', 'וסת', 'הפסק', 'בינונית', 'הפלגה']) assert.ok(!file.includes(real), real);
+  assert.ok(file.includes(`DTSTART;VALUE=DATE:20270101`));
+  assert.ok(file.split('\r\n').every((l) => new TextEncoder().encode(l).length <= 75));
+  const none = calendarFile(data, result, today, { hefsek: false, immersion: false, onot: false, discreet: true }, now);
+  assert.ok(!none.includes('VEVENT'));
+});
+
+test('a message to a partner holds one line for each chosen thing', () => {
+  const data = sample();
+  const result = run(data);
+  assert.equal(partnerMessage(data, result, today, { hefsek: false, immersion: true, onot: false, discreet: false }).split('\n').length, 1);
+  assert.equal(partnerMessage(data, result, today, { hefsek: false, immersion: false, onot: false, discreet: false }), '');
+});

@@ -1,0 +1,25 @@
+.progress { display: grid; gap: 0.35rem; }
+.progress progress { width: 100%; height: 0.5rem; accent-color: var(--deep); }
+
+.group summary { display: flex; align-items: center; gap: 0.8rem; min-height: 3.3rem; padding: 0.6rem 1rem; cursor: pointer; list-style: none; }
+.group summary::-webkit-details-marker { display: none; }
+.group summary:focus-visible { outline-offset: -3px; }
+.group h3 { flex: 1; min-width: 0; }
+.group-count { color: var(--muted); font-size: 0.9rem; }
+.group summary .icon { color: var(--muted); rotate: 90deg; }
+.group[open] summary .icon { rotate: -90deg; }
+[dir='rtl'] .group summary .icon { rotate: -90deg; }
+[dir='rtl'] .group[open] summary .icon { rotate: 90deg; }
+
+.checklist { padding-bottom: 0.4rem; }
+.checklist .checkbox { align-items: flex-start; }
+.is-done .row-title { color: var(--muted); }
+.group-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; padding: 0 1rem 0.8rem; }
+
+.entry { display: flex; align-items: flex-start; padding: 0.7rem 1rem; padding-inline-end: 0.3rem; border-top: 1px solid var(--line); }
+.entry .icon-button { color: var(--deep); }
+.entry-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.entry-description { white-space: pre-wrap; font-size: 0.93rem; }
+.entry-links { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+.entry-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.entry-fields { display: grid; gap: 1rem; }

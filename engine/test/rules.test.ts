@@ -294,6 +294,10 @@ test('statistics follow the documented definitions', () => {
   assert.equal(statistics(r.cycles, { type: 'dates', from, to }).cycles.length, 2);
   assert.equal(statistics(r.cycles, { type: 'dates', from: from + 1, to: to - 1 }).cycles.length, 0);
   assert.equal(statistics([], { type: 'last10' }).length, null);
+  // An evening sighting is found by the date that was written, not by the halachic day it belongs to.
+  const evening = new Story().sight('2026-08-05', '21:00').result().cycles;
+  assert.equal(isoFromDay(evening[0]!.day), '2026-08-06');
+  assert.equal(statistics(evening, { type: 'dates', from, to: from }).cycles.length, 1);
   const many = new Story();
   for (let i = 0, day = dayFromIso('2026-01-05'); i < 13; i++, day += 27) many.sight(isoFromDay(day)).hefsek(isoFromDay(day + 5));
   assert.deepEqual(statistics(many.result().cycles, { type: 'last10' }).cycles.map((c) => c.number), [4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);

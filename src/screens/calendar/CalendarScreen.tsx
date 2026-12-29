@@ -5,7 +5,7 @@ import { civilMonthText, hebrewMonthName, hebrewNumeral } from '../../i18n/dates
 import { currentLang, fill, texts } from '../../i18n/index.ts';
 import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
-import { allBands, coveredMonths, monthOfDay, monthRange, shiftMonth, todayHere, type MonthRef } from '../../logic/calendar.ts';
+import { allBands, allPassed, coveredMonths, monthOfDay, monthRange, shiftMonth, todayHere, type MonthRef } from '../../logic/calendar.ts';
 import { kindName } from '../../logic/explain.ts';
 import { KindMark, OnahCard } from '../../ui/OnahCard.tsx';
 import { Button, confirmAction, Empty, IconButton, Notice, Section, toast } from '../../ui/kit.tsx';
@@ -178,7 +178,7 @@ export function CalendarScreen() {
         {result.skipping && <SkippingNotice alert={result.skipping} />}
         {!settings.manualMode && data.cycles.length > 0 && !error && (
           <Section title={t.upcoming}>
-            {upcoming.length === 0 ? <Empty>{t.upcomingNone}</Empty> : (
+            {upcoming.length === 0 ? (allPassed(result, today) ? <Notice tone="warning">{t.allPassed}</Notice> : <Empty>{t.upcomingNone}</Empty>) : (
               <div class="rows">{upcoming.map((o) => <OnahCard key={`${o.kind}${o.orZarua}${o.first}`} onah={o} />)}</div>
             )}
             <Button kind="plain" onClick={() => goTo('vestot', 'onot')}>{t.upcomingAll}</Button>

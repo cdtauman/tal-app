@@ -36,7 +36,7 @@ function windowFor(q: Question, t: Texts): Window {
     case 'suggestUproot':
       return {
         title: t.uprootTitle, body: fill(t.uprootBody, { pattern, n: q.deviations }),
-        answers: [{ answer: 'remove', label: t.remove, help: t.removeHelp }, { answer: 'keepActive', label: t.keepActive, help: t.keepHelp }],
+        answers: [{ answer: 'remove', label: t.remove, help: t.removeHelp }, { answer: 'keepActive', label: t.keepActive, help: t.keepFixedHelp }],
       };
     case 'matchesDormant':
       return {

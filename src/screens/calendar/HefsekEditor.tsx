@@ -30,8 +30,8 @@ export function HefsekEditor({ cycle, onClose }: { cycle: StoredCycle; onClose: 
     const blocking = mine.find((p) => BLOCKING.includes(p.type));
     if (blocking) return setError(problemText(blocking, list));
     const following = cycles[cycles.findIndex((x) => x.id === cycle.id) + 1];
-    if (following && problems.some((p) => p.cycleId === following.id && p.type === 'sightingTooEarly')) {
-      return setError(problemText({ type: 'sightingTooEarly', cycleId: following.id }, list));
+    if (following && problems.some((p) => p.cycleId === following.id && p.type === 'sightingBeforeHefsek')) {
+      return setError(problemText({ type: 'sightingBeforeHefsek', cycleId: following.id }, list));
     }
     if (mine.some((p) => p.type === 'hefsekEarly')) {
       const from = store.result.cycles.find((x) => x.sighting.id === cycle.id)!.day + settings.rules.earliestHefsekDay - 1;

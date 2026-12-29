@@ -197,7 +197,9 @@ export class Store {
     const step = this.steps[this.steps.length - 1];
     if (!step) return null;
     this.steps = this.steps.slice(0, -1);
-    this.current = { ...this.current, ...step.before };
+    // Ticks on the checklist are not undo steps, so another step must not take them back.
+    const { checklistDone } = step.label === 'resetChecklist' ? step.before : this.current;
+    this.current = { ...this.current, ...step.before, checklistDone };
     this.persist();
     this.changed();
     return step;

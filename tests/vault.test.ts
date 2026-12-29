@@ -144,3 +144,17 @@ test('deleting everything leaves an empty file, no code and no reminders', async
   assert.equal(store.data.welcomed, false);
   assert.equal((await openStore(platform)).store.data.cycles.length, 0);
 });
+
+test('undoing a record keeps the ticks of the preparation list; undoing a reset brings them back', async () => {
+  const { store } = await openStore();
+  const tick = (id: string): void => store.update((d) => void d.checklistDone.push(id));
+  tick('a');
+  store.record('addNote', addNote);
+  tick('b');
+  store.undo();
+  assert.equal(store.data.notes.length, 0);
+  assert.deepEqual(store.data.checklistDone, ['a', 'b']);
+  store.record('resetChecklist', (d) => { d.checklistDone = []; });
+  store.undo();
+  assert.deepEqual(store.data.checklistDone, ['a', 'b']);
+});

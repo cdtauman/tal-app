@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { compute, dayFromIso, isoFromDay, minhagById } from '../engine/src/index.ts';
+import { BLOCKING, historyProblems } from '../src/core/history.ts';
 import { emptyData, toEvents, type AppData } from '../src/core/model.ts';
 import {
-  allBands, bandsOnDay, cleanDayNumber, coveredMonths, dayInfo, holidayPlace, isFuture, monthOfDay, monthRange, monthWeeks,
+  allBands, allPassed, bandsOnDay, cleanDayNumber, coveredMonths, dayInfo, holidayPlace, isFuture, monthOfDay, monthRange, monthWeeks,
   shiftMonth, weekBands,
 } from '../src/logic/calendar.ts';
+import { sightingDateText } from '../src/logic/explain.ts';
 
 const beitShemesh = { name: 'בית שמש', lat: 31.75, lon: 34.987, tz: 'Asia/Jerusalem' };
 
@@ -88,4 +90,35 @@ test('holidays follow the place unless chosen, and the future is judged by the c
   const now = Date.UTC(2026, 11, 29, 1);
   assert.equal(isFuture('2026-12-29', '02:00', 'Asia/Jerusalem', now), false);
   assert.equal(isFuture('2026-12-29', '02:00', 'America/New_York', now), true);
+});
+
+test('a sighting on or before the day of the hefsek before it is refused, and a close one only gets a warning', () => {
+  const types = (change: (d: AppData) => void): string[] => {
+    const data = sample();
+    change(data);
+    return historyProblems(data.cycles, data.settings.rules).map((p) => `${p.type}:${p.cycleId}`);
+  };
+  assert.deepEqual(types(() => undefined), []);
+  assert.deepEqual(types((d) => { d.cycles[0]!.hefsek!.date = '2026-09-03'; }), ['sightingBeforeHefsek:b']);
+  assert.ok(BLOCKING.includes('sightingBeforeHefsek'));
+  // The evening before belongs to the same halachic day as the hefsek's daytime.
+  assert.deepEqual(types((d) => { d.cycles[0]!.hefsek!.date = '2026-09-03'; d.cycles[1]!.time = '21:00'; }), []);
+  const close = types((d) => { d.cycles = [d.cycles[0]!, { ...d.cycles[1]!, date: '2026-08-10' }]; delete d.cycles[0]!.hefsek; });
+  assert.ok(close.includes('sightingTooEarly:b') && !BLOCKING.includes('sightingTooEarly'));
+});
+
+test('once every calculated onah is over the calendar says so', () => {
+  const data = sample();
+  const result = compute(toEvents(data.cycles), data.settings.rules);
+  assert.equal(allPassed(result, dayFromIso('2026-10-01')), false);
+  assert.equal(allPassed(result, dayFromIso('2027-06-01')), true);
+  assert.equal(allPassed(compute([], data.settings.rules), dayFromIso('2027-06-01')), false);
+});
+
+test('an explanation names a sighting by the date that was written, and says when it was in the evening', () => {
+  const data = sample();
+  const { cycles } = compute(toEvents(data.cycles), data.settings.rules);
+  assert.equal(sightingDateText(cycles[1]!, 'he'), '3 בספטמבר 2026 (כ״א באלול)');
+  assert.equal(sightingDateText(cycles[2]!, 'he'), '28 בספטמבר 2026 בערב (י״ח בתשרי)');
+  assert.equal(sightingDateText(cycles[2]!, 'en').startsWith('28 September 2026 in the evening ('), true);
 });

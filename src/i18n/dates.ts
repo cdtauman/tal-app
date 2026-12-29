@@ -64,10 +64,12 @@ function format(lang: Lang, key: string, options: Intl.DateTimeFormatOptions): I
 }
 
 const at = (day: number): number => day * 86_400_000;
+/** Without the Russian "г." after the year, whose full stop doubles at the end of a sentence. */
+const bare = (date: string): string => date.replace(/\s*г\.$/u, '');
 
 /** 5 בספטמבר 2026 */
 export const civilDateText = (day: number, lang: Lang = currentLang()): string =>
-  format(lang, 'long', { day: 'numeric', month: 'long', year: 'numeric' }).format(at(day));
+  bare(format(lang, 'long', { day: 'numeric', month: 'long', year: 'numeric' }).format(at(day)));
 /** 5 בספטמבר */
 export const civilDateNoYear = (day: number, lang: Lang = currentLang()): string =>
   format(lang, 'noYear', { day: 'numeric', month: 'long' }).format(at(day));
@@ -75,7 +77,7 @@ export const civilDateNoYear = (day: number, lang: Lang = currentLang()): string
 export const civilDateShort = (day: number, lang: Lang = currentLang()): string =>
   format(lang, 'short', { day: 'numeric', month: 'numeric', year: 'numeric' }).format(at(day));
 export const civilMonthText = (year: number, month: number, lang: Lang = currentLang()): string =>
-  format(lang, 'month', { month: 'long', year: 'numeric' }).format(Date.UTC(year, month - 1, 1));
+  bare(format(lang, 'month', { month: 'long', year: 'numeric' }).format(Date.UTC(year, month - 1, 1)));
 /** יום שלישי */
 export const weekdayText = (day: number, lang: Lang = currentLang()): string =>
   format(lang, 'weekday', { weekday: 'long' }).format(at(day));

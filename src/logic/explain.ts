@@ -1,5 +1,5 @@
 /** Turns the engine's reasons into sentences. */
-import type { Cycle, ExpectedOnah, FixedPattern, OnahKind, OnahPart, Reason } from '../../engine/src/index.ts';
+import { dayFromIso, type Cycle, type ExpectedOnah, type FixedPattern, type OnahKind, type OnahPart, type Reason } from '../../engine/src/index.ts';
 import type { Lang } from '../core/model.ts';
 import { civilDateText, hebrewDayText, hebrewOfDay, weekdayText } from '../i18n/dates.ts';
 import { currentLang, fill, plural, texts } from '../i18n/index.ts';
@@ -39,10 +39,16 @@ export function patternText(p: FixedPattern, lang: Lang = currentLang()): string
   }
 }
 
-/** The halachic date of a sighting, in both calendars. */
+/** The date of a sighting as she wrote it, with "evening" where the Hebrew date has already moved on. */
+export function sightingDateText({ sighting, day }: Cycle, lang: Lang = currentLang()): string {
+  const written = dayFromIso(sighting.date);
+  const date = civilDateText(written, lang);
+  return `${written < day ? fill(texts(explainStrings, lang).evening, { date }) : date} (${hebrewOfDay(day, lang, false)})`;
+}
+
 function sightingDate(cycles: readonly Cycle[], id: string, lang: Lang): string {
   const c = cycles.find((x) => x.sighting.id === id);
-  return c ? `${civilDateText(c.day, lang)} (${hebrewOfDay(c.day, lang, false)})` : '';
+  return c ? sightingDateText(c, lang) : '';
 }
 
 function hefsekDate(cycles: readonly Cycle[], id: string, lang: Lang): string {

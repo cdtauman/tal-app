@@ -8,13 +8,15 @@ import { calendarStrings } from '../i18n/strings/calendar.ts';
 import { KindMark, onahTitle, spanText } from './OnahCard.tsx';
 
 function List({ title, onot }: { title: string; onot: readonly ExpectedOnah[] }) {
-  if (onot.length === 0) return null;
+  // Or zarua of two kinds can fall on the same night; here only the time matters.
+  const shown = new Map(onot.map((o) => [`${onahTitle(o)}|${o.first}|${o.last}`, o]));
+  if (shown.size === 0) return null;
   return (
     <div class="changes-group">
       <h3>{title}</h3>
       <ul>
-        {onot.map((o) => (
-          <li key={`${o.kind}${o.orZarua}${o.first}`}>
+        {[...shown].map(([key, o]) => (
+          <li key={key}>
             <KindMark kind={o.orZarua ? 'orZarua' : o.kind} />
             <span><strong>{onahTitle(o)}</strong> {spanText(o.from, o.to)}</span>
           </li>

@@ -2,13 +2,13 @@
 import { useState } from 'preact/hooks';
 import { isoFromDay, type ExpectedOnah, type OnahKind, type PatternAnswer } from '../../../engine/src/index.ts';
 import { useStore } from '../../core/store.ts';
-import { civilDateText, isoText } from '../../i18n/dates.ts';
+import { isoText } from '../../i18n/dates.ts';
 import { fill, texts } from '../../i18n/index.ts';
 import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { vestotStrings } from '../../i18n/strings/vestot.ts';
-import { activeLocation, customOnahTimes, todayHere } from '../../logic/calendar.ts';
-import { kindName, patternText } from '../../logic/explain.ts';
+import { activeLocation, allPassed, customOnahTimes, todayHere } from '../../logic/calendar.ts';
+import { kindName, patternText, sightingDateText } from '../../logic/explain.ts';
 import { CustomOnahCard, KindMark, OnahCard } from '../../ui/OnahCard.tsx';
 import { Button, confirmAction, Empty, IconButton, Notice, Section, Toggle } from '../../ui/kit.tsx';
 import { deleteCustomOnah, doneToast } from '../calendar/actions.tsx';
@@ -28,7 +28,7 @@ function KindSection({ kind, onot, open }: { kind: OnahKind; onot: readonly Expe
         <p>
           {fill(t.fixedState, {
             pattern: patternText(fixed.pattern), state: fixed.state === 'active' ? t.fixedActive : t.fixedDormant,
-            date: civilDateText(cycles[fixed.anchor]!.day),
+            date: sightingDateText(cycles[fixed.anchor]!),
           })}
         </p>
       )}
@@ -90,6 +90,7 @@ export function OnotView() {
   const [adding, setAdding] = useState(false);
   return (
     <>
+      {allPassed(result, todayHere(data)) && <Notice tone="warning">{cal.allPassed}</Notice>}
       {data.settings.manualMode && <Notice tone="warning">{t.manual}</Notice>}
       <div class="rows"><Toggle label={t.showDetails} checked={details} onChange={setDetails} /></div>
       {KINDS.map((kind) => <KindSection key={kind} kind={kind} open={details} onot={result.expected.filter((o) => o.kind === kind)} />)}

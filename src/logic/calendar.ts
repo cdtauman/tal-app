@@ -198,6 +198,10 @@ export function dayInfo(day: number, data: AppData, result: EngineResult): DayIn
 }
 
 /** Onot that touch a civil day, earliest first. */
+/** Nothing is left ahead: the engine calculates only from the latest sighting, and the last of its onot is over. */
+export const allPassed = (result: EngineResult, today: number): boolean =>
+  result.expected.length > 0 && result.expected.every((o) => o.to.day < today);
+
 export const bandsOnDay = (bands: readonly Band[], day: number): Band[] =>
   bands.filter((b) => b.kind !== 'niddah' && b.kind !== 'clean' && b.end > day && b.start < day + 1).sort((a, b) => a.start - b.start);
 

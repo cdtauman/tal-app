@@ -49,5 +49,4 @@
 .notice p + p { margin-top: 0.5rem; }
 .rule-list li:last-child { border-bottom: 0; padding-block-end: 0; }
 /* Long names, such as the Russian ones, move to a line of their own at large text sizes. */
-.setting-inline .segmented { flex-wrap: wrap; }
 .setting-inline .segmented label { flex-basis: auto; min-width: min-content; }

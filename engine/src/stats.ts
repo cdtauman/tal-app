@@ -1,4 +1,5 @@
 /** Averages over completed cycles (2-כללי-חישוב.md, section 9). */
+import { dayFromIso } from './civil.ts';
 import type { Cycle } from './types.ts';
 
 export interface CycleStats {
@@ -73,7 +74,13 @@ export function cycleStats(cycles: readonly Cycle[]): CycleStats[] {
 export function statistics(cycles: readonly Cycle[], range: StatsRange): Statistics {
   let chosen = cycleStats(cycles);
   if (range.type === 'last10') chosen = chosen.slice(-10);
-  if (range.type === 'dates') chosen = chosen.filter((c) => c.day >= range.from && c.day <= range.to);
+  if (range.type === 'dates') {
+    // By the date she wrote: an evening sighting belongs to the next halachic day, but is shown under its own date.
+    chosen = chosen.filter((c) => {
+      const written = dayFromIso(cycles[c.number - 1]!.sighting.date);
+      return written >= range.from && written <= range.to;
+    });
+  }
   const present = (pick: (c: CycleStats) => number | null): number[] =>
     chosen.map(pick).filter((v): v is number => v !== null);
   return {

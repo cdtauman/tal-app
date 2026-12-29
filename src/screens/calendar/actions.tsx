@@ -104,6 +104,7 @@ export function problemText(p: HistoryProblem, cycles: readonly StoredCycle[]): 
   const at = cycles.indexOf(c);
   switch (p.type) {
     case 'sightingOrder': return t.problemOrder;
+    case 'sightingBeforeHefsek': return fill(t.problemBeforeHefsek, { date: isoText(c.date) });
     case 'sightingTooEarly': return fill(t.problemEarlySighting, { date: isoText(c.date) });
     case 'hefsekBeforeSighting': return t.problemHefsekBefore;
     case 'hefsekEarly': return fill(t.problemHefsekEarly, { date: isoText(c.hefsek!.date) });

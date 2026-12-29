@@ -7,7 +7,8 @@ import { toEvents, type StoredCycle } from './model.ts';
 
 export type HistoryProblem =
   | { type: 'sightingOrder'; cycleId: string }
-  /** Fewer than seven days since the previous sighting, or not after its hefsek. */
+  | { type: 'sightingBeforeHefsek'; cycleId: string }
+  /** Fewer than seven days since the previous sighting. */
   | { type: 'sightingTooEarly'; cycleId: string }
   | { type: 'hefsekBeforeSighting'; cycleId: string }
   | { type: 'hefsekEarly'; cycleId: string }
@@ -17,7 +18,7 @@ export type HistoryProblem =
 
 /** Problems that cannot be saved, as opposed to ones that only need a confirmation. */
 export const BLOCKING: readonly HistoryProblem['type'][] = [
-  'sightingOrder', 'hefsekBeforeSighting', 'noSunTimes', 'invalidDate',
+  'sightingOrder', 'sightingBeforeHefsek', 'hefsekBeforeSighting', 'noSunTimes', 'invalidDate',
 ];
 
 export const sortCycles = (cycles: readonly StoredCycle[]): StoredCycle[] =>
@@ -39,9 +40,10 @@ export function historyProblems(cycles: readonly StoredCycle[], rules: MinhagSet
     }
     const day = onahDay(onah);
     if (previous) {
-      const before: number = previous.cycle.hefsek ? dayFromIso(previous.cycle.hefsek.date) : previous.day;
+      const before: StoredCycle = previous.cycle;
       if (onah <= previous.onah) out.push({ type: 'sightingOrder', cycleId });
-      else if (day <= Math.max(before, previous.day + 6)) out.push({ type: 'sightingTooEarly', cycleId });
+      else if (before.hefsek && day <= dayFromIso(before.hefsek.date)) out.push({ type: 'sightingBeforeHefsek', cycleId });
+      else if (day <= previous.day + 6) out.push({ type: 'sightingTooEarly', cycleId });
     }
     if (hefsek !== null) {
       if (hefsek < day) out.push({ type: 'hefsekBeforeSighting', cycleId });

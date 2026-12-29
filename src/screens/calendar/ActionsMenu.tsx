@@ -5,7 +5,7 @@ import { undoText } from '../../logic/undoText.ts';
 import { Button, confirmAction, Row, Sheet, toast } from '../../ui/kit.tsx';
 import { goTo } from '../../ui/nav.ts';
 
-export type MenuTarget = 'goTo' | 'note' | 'custom' | 'undo';
+export type MenuTarget = 'goTo' | 'note' | 'custom' | 'undo' | 'send' | 'print';
 
 export function ActionsMenu({ onChoose, onClose }: { onChoose: (target: MenuTarget) => void; onClose: () => void }) {
   const store = useStore();
@@ -31,6 +31,8 @@ export function ActionsMenu({ onChoose, onClose }: { onChoose: (target: MenuTarg
           icon="calendar" title={calendar === 'civil' ? t.menuToHebrew : t.menuToCivil}
           onClick={() => { onClose(); store.updateSettings({ calendar: calendar === 'civil' ? 'hebrew' : 'civil' }); }}
         />
+        <Row icon="mail" title={t.menuSend} onClick={() => onChoose('send')} />
+        <Row icon="print" title={t.menuPrint} onClick={() => onChoose('print')} />
         <Row icon="settings" title={manualMode ? t.menuManualOff : t.menuManualOn} onClick={() => void manual()} />
       </div>
     </Sheet>

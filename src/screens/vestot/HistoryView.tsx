@@ -5,12 +5,15 @@ import type { StoredCycle } from '../../core/model.ts';
 import { useStore } from '../../core/store.ts';
 import { civilDateText, hebrewOfDay, isoText, weekdayText } from '../../i18n/dates.ts';
 import { fill, plural, texts } from '../../i18n/index.ts';
+import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { vestotStrings } from '../../i18n/strings/vestot.ts';
 import { partName } from '../../logic/explain.ts';
 import { Icon } from '../../ui/icons.tsx';
-import { Button, Empty } from '../../ui/kit.tsx';
+import { Button, Empty, IconButton } from '../../ui/kit.tsx';
 import { goTo } from '../../ui/nav.ts';
 import { SightingForm } from '../calendar/SightingForm.tsx';
+import { PrintPage } from '../contact/FilePages.tsx';
+import { MessagePage } from '../contact/MessagePage.tsx';
 
 function CycleRow({ cycle, interval, onEdit }: { cycle: StoredCycle; interval: number | undefined; onEdit: () => void }) {
   const t = texts(vestotStrings);
@@ -41,7 +44,9 @@ function CycleRow({ cycle, interval, onEdit }: { cycle: StoredCycle; interval: n
 export function HistoryView() {
   const store = useStore();
   const t = texts(vestotStrings);
+  const c = texts(calendarStrings);
   const [editing, setEditing] = useState<string | null>(null);
+  const [sending, setSending] = useState<'mail' | 'print' | null>(null);
   const { cycles } = store.data;
   if (cycles.length === 0) {
     return <><Empty>{t.historyEmpty}</Empty><Button kind="primary" onClick={() => goTo('calendar')}>{t.toCalendar}</Button></>;
@@ -50,7 +55,11 @@ export function HistoryView() {
   const edited = cycles.find((c) => c.id === editing);
   return (
     <>
-      <p class="hint">{plural(t.count, cycles.length)}</p>
+      <div class="history-head">
+        <p class="hint">{plural(t.count, cycles.length)}</p>
+        <IconButton icon="mail" label={c.menuSend} onClick={() => setSending('mail')} />
+        <IconButton icon="print" label={c.menuPrint} onClick={() => setSending('print')} />
+      </div>
       <ol class="rows">
         {[...cycles].reverse().flatMap((c) => [
           <CycleRow key={c.id} cycle={c} interval={intervals.get(c.id)} onEdit={() => setEditing(c.id)} />,
@@ -60,6 +69,8 @@ export function HistoryView() {
       {edited && (
         <SightingForm cycle={edited} day={dayFromIso(edited.date)} onClose={() => setEditing(null)} onSaved={() => setEditing(null)} />
       )}
+      {sending === 'mail' && <MessagePage kind="personal" withHistory onBack={() => setSending(null)} />}
+      {sending === 'print' && <PrintPage onBack={() => setSending(null)} />}
     </>
   );
 }

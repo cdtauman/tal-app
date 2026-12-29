@@ -10,6 +10,8 @@ import { kindName } from '../../logic/explain.ts';
 import { KindMark, OnahCard } from '../../ui/OnahCard.tsx';
 import { Button, confirmAction, Empty, IconButton, Notice, Section, toast } from '../../ui/kit.tsx';
 import { goTo } from '../../ui/nav.ts';
+import { PrintPage } from '../contact/FilePages.tsx';
+import { MessagePage } from '../contact/MessagePage.tsx';
 import { NoteEditor } from '../vestot/NoteEditor.tsx';
 import { ObservationEditor } from '../vestot/ObservationEditor.tsx';
 import { recordHefsek, shownDate } from './actions.tsx';
@@ -29,7 +31,7 @@ export type Opened =
   | { type: 'editSighting' | 'editHefsek'; id: string }
   | { type: 'note' | 'observation'; day: number; id?: string }
   | { type: 'custom'; day: number }
-  | { type: 'menu' | 'undo' | 'goTo' };
+  | { type: 'menu' | 'undo' | 'goTo' | 'send' | 'print' };
 
 function monthTitle(ref: MonthRef): string {
   if (ref.calendar === 'civil') return civilMonthText(ref.year, ref.month);
@@ -204,6 +206,8 @@ export function CalendarScreen() {
         />
       )}
       {opened?.type === 'undo' && <UndoSheet onClose={close} />}
+      {opened?.type === 'send' && <MessagePage kind="personal" withHistory onBack={close} />}
+      {opened?.type === 'print' && <PrintPage onBack={close} />}
       {opened?.type === 'goTo' && <GoToDate day={cursor} onClose={close} onGo={(day) => { showDay(day); close(); }} />}
       {!opened && <PatternQuestions />}
     </div>

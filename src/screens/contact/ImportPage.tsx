@@ -1,0 +1,102 @@
+/** Reading an earlier history from a table file or from typed lines. Nothing is added before it is shown. */
+import { useMemo, useState } from 'preact/hooks';
+import type { GeoLocation } from '../../../engine/src/index.ts';
+import { BLOCKING, computeHistory, historyProblems, sortCycles } from '../../core/history.ts';
+import { useStore } from '../../core/store.ts';
+import { fill, plural, texts } from '../../i18n/index.ts';
+import { calendarStrings } from '../../i18n/strings/calendar.ts';
+import { contactStrings } from '../../i18n/strings/contact.ts';
+import { readHistory, type ImportProblem } from '../../logic/exports.ts';
+import { Changes } from '../../ui/Changes.tsx';
+import { Button, Notice, Page, Row, Section, TextArea, toast } from '../../ui/kit.tsx';
+import { problemText } from '../calendar/actions.tsx';
+import { LocationPicker } from '../settings/LocationPicker.tsx';
+
+export function ImportPage({ onBack }: { onBack: () => void }) {
+  const store = useStore();
+  const { data, settings } = store;
+  const t = texts(contactStrings);
+  const [text, setText] = useState('');
+  const [place, setPlace] = useState<GeoLocation>(settings.location);
+  const [picking, setPicking] = useState(false);
+  const [checked, setChecked] = useState(false);
+
+  const read = useMemo(() => {
+    if (!checked) return null;
+    const { cycles, problems } = readHistory(text, place);
+    const known = new Set(data.cycles.map((c) => c.date));
+    const fresh = cycles.filter((c) => !known.has(c.date));
+    const merged = sortCycles([...data.cycles, ...fresh]);
+    const found = historyProblems(merged, settings.rules);
+    const blocking = found.filter((p) => BLOCKING.includes(p.type));
+    // An early hefsek that was shown here and accepted is recorded as accepted.
+    const early = new Set(found.filter((p) => p.type === 'hefsekEarly').map((p) => p.cycleId));
+    const ready = merged.map((c) => (early.has(c.id) && c.hefsek ? { ...c, hefsek: { ...c.hefsek, early: true } } : c));
+    const after = blocking.length ? null : computeHistory(ready, settings.rules, settings.manualMode);
+    return { problems, fresh, knownCount: cycles.length - fresh.length, found, blocking, merged, ready, after };
+  }, [checked, text, place, data, settings]);
+
+  const change = (value: string): void => { setText(value); setChecked(false); };
+  const pick = async (): Promise<void> => {
+    try {
+      const content = await store.platform.pickTextFile('.csv,.txt,text/csv,text/plain');
+      if (content !== null) { setText(content); setChecked(true); }
+    } catch {
+      toast(t.exportFailed);
+    }
+  };
+  const reason: Record<ImportProblem['type'], string> = { date: t.badDate, time: t.badTime, hefsek: t.badHefsek, place: t.badPlace };
+  const possible = read !== null && read.fresh.length > 0 && read.after !== null && read.after.error === null;
+  const add = (): void => {
+    if (!read || !possible) return;
+    store.record('importHistory', (d) => { d.cycles = read.ready; });
+    toast(t.importDone, { label: texts(calendarStrings).undoLast, run: () => store.undo() });
+    onBack();
+  };
+  return (
+    <Page
+      title={t.importTitle} onBack={onBack}
+      footer={possible
+        ? <Button kind="primary" onClick={add}>{t.importAdd}</Button>
+        : <Button kind="primary" disabled={!text.trim() || checked} onClick={() => setChecked(true)}>{t.importCheck}</Button>}
+    >
+      <Button icon="list" onClick={() => void pick()}>{t.importFile}</Button>
+      <TextArea label={t.importText} hint={t.importIntro} dir="ltr" rows={7} value={text} onInput={(e) => change(e.currentTarget.value)} />
+      <div class="rows"><Row icon="pin" title={t.importPlace} value={place.name} onClick={() => setPicking(true)} /></div>
+      {read && (
+        <>
+          <Section>
+            {read.fresh.length > 0 ? <p><strong>{plural(t.importFound, read.fresh.length)}</strong></p> : <p>{t.importNothing}</p>}
+            {read.knownCount > 0 && <p>{fill(t.importKnown, { n: read.knownCount })}</p>}
+          </Section>
+          {read.problems.length > 0 && (
+            <Section title={t.importProblems}>
+              <ul class="import-problems">
+                {read.problems.map((p) => (
+                  <li key={p.line}><strong>{reason[p.type]}</strong> <bdi>{fill(t.importLine, { n: p.line, text: p.text })}</bdi></li>
+                ))}
+              </ul>
+            </Section>
+          )}
+          {read.found.length > 0 && (
+            <Notice tone="warning">
+              <p>{read.blocking.length > 0 ? t.importBlocked : t.importWarnings}</p>
+              <ul class="import-problems">
+                {(read.blocking.length > 0 ? read.blocking : read.found).map((p) => <li key={p.type + p.cycleId}>{problemText(p, read.merged)}</li>)}
+              </ul>
+            </Notice>
+          )}
+          {read.after?.error && <Notice tone="warning">{texts(calendarStrings).problemOrder}</Notice>}
+          {possible && (
+            <Section title={texts(calendarStrings).changesTitle}>
+              <Changes before={store.result.expected} after={read.after!.result.expected} />
+            </Section>
+          )}
+        </>
+      )}
+      {picking && (
+        <LocationPicker value={place} recent={settings.recentLocations} onPick={(l) => { setPlace(l); setPicking(false); }} onClose={() => setPicking(false)} />
+      )}
+    </Page>
+  );
+}

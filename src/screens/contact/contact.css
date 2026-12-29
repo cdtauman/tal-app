@@ -1,0 +1,11 @@
+.history-picker { display: grid; gap: 0.6rem; }
+.history-picker .checkbox { padding-inline: 0; }
+.review-facts div { display: grid; gap: 0.1rem; }
+.review-facts { display: grid; gap: 0.7rem; }
+.review-facts dt { color: var(--muted); font-size: 0.87rem; }
+.message-text { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-s); padding: 0.8rem 0.9rem; font-size: 0.93rem; }
+.button-row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.print-preview { width: 100%; height: 26rem; background: #fff; border: 1px solid var(--line); border-radius: var(--r-s); }
+.import-problems { display: grid; gap: 0.35rem; }
+.contact-row { display: flex; align-items: center; }
+.contact-row .row { flex: 1; min-width: 0; }

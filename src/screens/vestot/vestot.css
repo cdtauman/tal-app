@@ -16,3 +16,7 @@
 .note { display: grid; gap: 0.15rem; width: 100%; padding: 0.75rem 1rem; }
 .note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .waiting { color: var(--k-onahBeinonit); font-weight: 600; font-size: 0.9rem; }
+
+.history-head { display: flex; align-items: center; }
+.history-head .hint { flex: 1; }
+.history-head .icon-button { color: var(--deep); }

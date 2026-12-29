@@ -1,0 +1,9 @@
+{
+  "appId": "app.tal.calendar",
+  "appName": "טל",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

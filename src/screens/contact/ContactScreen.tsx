@@ -2,7 +2,6 @@ import { useState } from 'preact/hooks';
 import type { Contact } from '../../core/model.ts';
 import { useStore } from '../../core/store.ts';
 import { fill, texts } from '../../i18n/index.ts';
-import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { contactStrings } from '../../i18n/strings/contact.ts';
 import { Empty, IconButton, Row, Section, toast } from '../../ui/kit.tsx';
@@ -31,14 +30,14 @@ export function ContactScreen() {
   const { contacts } = store.data;
   const remove = (contact: Contact): void => {
     store.record('deleteContact', (d) => { d.contacts = d.contacts.filter((c) => c.id !== contact.id); });
-    toast(fill(t.contactDeleted, { name: contact.name }), { label: texts(calendarStrings).undoLast, run: () => store.undo() });
+    toast(fill(t.contactDeleted, { name: contact.name }), { label: texts(common).undo, run: () => store.undo() });
   };
   return (
     <div class="content">
       <p class="hint">{t.intro}</p>
       <Section title={t.write}>
         <div class="rows">
-          <Row icon="mail" title={t.askRabbi} value={t.askRabbiHint} onClick={() => setOpened('rabbi')} />
+          <Row icon="mail" title={t.askRabbi} onClick={() => setOpened('rabbi')} />
           <Row icon="mail" title={t.personal} value={t.personalHint} onClick={() => setOpened('personal')} />
           <Row icon="share" title={t.partner} value={t.partnerHint} onClick={() => setOpened('partner')} />
           <Row icon="info" title={t.support} value={t.supportHint} onClick={() => setOpened('support')} />

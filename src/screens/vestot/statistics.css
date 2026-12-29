@@ -20,8 +20,6 @@
 .stat-mean { position: absolute; inset-block: -0.15rem; width: 3px; margin-inline-start: -1.5px; background: var(--s); }
 .stat-facts { display: flex; flex-wrap: wrap; gap: 0 1rem; color: var(--muted); font-size: 0.9rem; }
 
-.stat-more summary { cursor: pointer; min-height: 2.9rem; padding-block: 0.6rem; font-weight: 600; color: var(--deep); }
-.stat-more ul { display: grid; gap: 0.5rem; font-size: 0.93rem; max-width: 62ch; }
 /* Containment keeps wide contents from widening the page. */
 .stat-table, .chart-scroll { overflow-x: auto; contain: inline-size; }
 .stat-table { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-s); }

@@ -14,7 +14,7 @@ import { common } from '../../i18n/strings/common.ts';
 import { isFuture } from '../../logic/calendar.ts';
 import { partName } from '../../logic/explain.ts';
 import { Changes, expectedWith } from '../../ui/Changes.tsx';
-import { Button, Checkbox, confirmAction, Field, Notice, Page, Row, TextArea } from '../../ui/kit.tsx';
+import { Button, Checkbox, confirmAction, Field, Notice, Page, revealError, Row, TextArea } from '../../ui/kit.tsx';
 import { LocationPicker } from '../settings/LocationPicker.tsx';
 import { doneToast, problemText, shownDate } from './actions.tsx';
 
@@ -86,8 +86,12 @@ export function SightingForm({ cycle, day, onClose, onSaved }: {
   const save = async (e: Event): Promise<void> => {
     e.preventDefault();
     setError(null);
-    if (!date) return setError({ at: 'date', text: t.dateRequired });
-    if (!time) return setError({ at: 'time', text: t.timeRequired });
+    const refuse = (at: 'date' | 'time' | 'form', text: string): void => {
+      setError({ at, text });
+      revealError();
+    };
+    if (!date) return refuse('date', t.dateRequired);
+    if (!time) return refuse('time', t.timeRequired);
 
     const { birth: _b, note: _n, ...old } = cycle ?? { id: newId(), decisions: [] };
     const entry: StoredCycle = {
@@ -98,12 +102,12 @@ export function SightingForm({ cycle, day, onClose, onSaved }: {
     const problems = historyProblems(list, settings.rules);
     const moved = cycle && list.findIndex((x) => x.id === cycle.id) !== cycles.findIndex((x) => x.id === cycle.id);
     const blocking = moved ? t.problemOrder : problems.filter((p) => BLOCKING.includes(p.type)).map((p) => problemText(p, list))[0];
-    if (blocking) return setError({ at: 'form', text: blocking });
+    if (blocking) return refuse('form', blocking);
 
     if (!cycle) {
       const next = store.result.next;
       if (next.action === 'sighting' && next.afterSunsetOf !== null && checkSighting(store.result, date, time, location) !== 'ok') {
-        return setError({ at: 'form', text: fill(t.tooEarlySighting, { date: shownDate(next.afterSunsetOf) }) });
+        return refuse('form', fill(t.tooEarlySighting, { date: shownDate(next.afterSunsetOf) }));
       }
     }
     if (isFuture(date, time, location.tz)) {

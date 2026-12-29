@@ -197,11 +197,38 @@ export function dayInfo(day: number, data: AppData, result: EngineResult): DayIn
   };
 }
 
-/** Onot that touch a civil day, earliest first. */
+/** What the top of the calendar says. */
+export type Headline =
+  | { type: 'welcome' }
+  | { type: 'hefsek'; from: number; day: number }
+  | { type: 'immersion' | 'immersionPassed' | 'nextSighting'; day: number }
+  | { type: 'onahToday' | 'nextOnah'; day: number; onot: ExpectedOnah[] };
+
+const minuteOf = (m: { day: number; minutes: number }): number => m.day * 1440 + m.minutes;
+
+/** One message only: what can be recorded, then the immersion, and after it the onah that is now or comes next. */
+export function headline(result: EngineResult, now: { day: number; minutes: number }, early = false): Headline {
+  const { next, immersion } = result;
+  if (next.action === 'hefsek') {
+    const from = early ? next.earliestWithOverride : next.earliestDay;
+    return { type: 'hefsek', from, day: Math.max(from, now.day) };
+  }
+  if (next.afterSunsetOf === null) return { type: 'welcome' };
+  if (!immersion) return { type: 'nextSighting', day: next.afterSunsetOf };
+  if (immersion.eveningDay >= now.day) return { type: 'immersion', day: immersion.eveningDay };
+  const ahead = result.expected.filter((o) => minuteOf(o.to) > minuteOf(now)).sort((a, b) => minuteOf(a.from) - minuteOf(b.from));
+  const today = ahead.filter((o) => o.from.day <= now.day);
+  if (today.length > 0) return { type: 'onahToday', day: now.day, onot: today };
+  const first = ahead[0];
+  if (!first) return { type: 'immersionPassed', day: immersion.eveningDay };
+  return { type: 'nextOnah', day: first.from.day, onot: ahead.filter((o) => o.first === first.first && o.last === first.last) };
+}
+
 /** Nothing is left ahead: the engine calculates only from the latest sighting, and the last of its onot is over. */
 export const allPassed = (result: EngineResult, today: number): boolean =>
   result.expected.length > 0 && result.expected.every((o) => o.to.day < today);
 
+/** Onot that touch a civil day, earliest first. */
 export const bandsOnDay = (bands: readonly Band[], day: number): Band[] =>
   bands.filter((b) => b.kind !== 'niddah' && b.kind !== 'clean' && b.end > day && b.start < day + 1).sort((a, b) => a.start - b.start);
 

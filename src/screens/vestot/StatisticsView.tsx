@@ -8,7 +8,7 @@ import { currentLang, fill, languageInfo, plural, texts } from '../../i18n/index
 import { common } from '../../i18n/strings/common.ts';
 import { statisticsStrings } from '../../i18n/strings/statistics.ts';
 import { axisTicks, datesRange, daysOf, highestOf, SERIES, type Series } from '../../logic/statistics.ts';
-import { Checkbox, Empty, Field, Section, Segmented } from '../../ui/kit.tsx';
+import { Checkbox, Empty, Field, More, Section, Segmented } from '../../ui/kit.tsx';
 import './statistics.css';
 
 const number = (n: number): string => n.toLocaleString(languageInfo(currentLang()).locale);
@@ -121,8 +121,7 @@ function Chart({ cycles, visible, startOf }: {
 function DataTable({ cycles, startOf }: { cycles: readonly CycleStats[]; startOf: (c: CycleStats) => string }) {
   const t = texts(statisticsStrings);
   return (
-    <details class="stat-more">
-      <summary>{t.table}</summary>
+    <More title={t.table}>
       <div class="stat-table" tabIndex={0} role="region" aria-label={t.table}>
         <table class="num">
           <thead>
@@ -139,7 +138,7 @@ function DataTable({ cycles, startOf }: { cycles: readonly CycleStats[]; startOf
           </tbody>
         </table>
       </div>
-    </details>
+    </More>
   );
 }
 
@@ -161,10 +160,9 @@ function Results({ range, stored }: { range: StatsRange; stored: readonly Stored
         <Card series="length" summary={s.length} scale={scale} />
       </div>
       <p class="hint">{t.stripHint}</p>
-      <details class="stat-more">
-        <summary>{t.how}</summary>
-        <ul>{[t.howBleeding, t.howNiddah, t.howLength, t.howClean, t.howDeviation].map((x) => <li key={x}>{x}</li>)}</ul>
-      </details>
+      <More title={texts(common).how}>
+        <ul class="stack">{[t.howBleeding, t.howNiddah, t.howLength, t.howClean, t.howDeviation].map((x) => <li key={x}>{x}</li>)}</ul>
+      </More>
       <Section title={t.chart} hint={t.chartHint}>
         <div class="series-choice" role="group" aria-label={t.series}>
           {SERIES.map((x) => (

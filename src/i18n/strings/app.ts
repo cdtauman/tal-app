@@ -4,14 +4,14 @@ import { defineStrings } from '../index.ts';
 export const appStrings = defineStrings({
   he: {
     tabCalendar: 'הלוח', tabVestot: 'וסתות', tabContact: 'צור קשר', tabResources: 'משאבים', tabSettings: 'הגדרות',
-    lockNow: 'נעילה עכשיו', readNotice: 'מה זה אומר',
-    unlockTitle: 'הזיני את הקוד', code: 'קוד', unlock: 'פתיחה', wrongCode: 'הקוד לא נכון. נסי שוב.',
+    lockNow: 'נעילה', readNotice: 'מה זה אומר',
+    unlockTitle: 'הקלידי את הקוד', code: 'קוד', unlock: 'פתיחה', wrongCode: 'הקוד שגוי. נסי שוב.',
     useFingerprint: 'פתיחה בטביעת אצבע', fingerprintPrompt: 'פתיחת האפליקציה', forgot: 'שכחתי את הקוד',
     forgotTitle: 'אי אפשר לשחזר את הקוד',
-    forgotBody: 'בלי הקוד אי אפשר לפתוח את המידע. אפשר למחוק הכול ולהתחיל מחדש, ואז לשחזר מקובץ גיבוי אם יש לך.',
+    forgotBody: 'בלי הקוד אי אפשר לפתוח את המידע. אפשר למחוק הכול, להתחיל מחדש ולשחזר מקובץ גיבוי, אם יש לך.',
     eraseAndStart: 'מחיקת הכול והתחלה מחדש',
-    damagedTitle: 'המידע השמור לא נפתח', damagedBody: 'הקובץ במכשיר פגום או שמפתח ההצפנה נמחק. אפשר לנסות שוב, או להתחיל מחדש ולשחזר מגיבוי.',
-    tryAgain: 'לנסות שוב', loading: 'טעינה',
+    damagedTitle: 'המידע השמור לא נפתח', damagedBody: 'הקובץ בטלפון פגום, או שמפתח ההצפנה נמחק. נסי שוב, או התחילי מחדש ושחזרי מגיבוי.',
+    tryAgain: 'ניסיון נוסף', loading: 'טעינה',
   },
   en: {
     tabCalendar: 'Calendar', tabVestot: 'Vesatot', tabContact: 'Contact', tabResources: 'Resources', tabSettings: 'Settings',

@@ -13,7 +13,7 @@ interface Props {
 }
 
 /** Changes the language, and with it the names of listed cities in the settings. Recorded sightings are not touched. */
-export function LanguageChoice({ label }: { label: string }) {
+export function LanguageChoice({ label, labelHidden = false }: { label: string; labelHidden?: boolean }) {
   const store = useStore();
   const change = (language: Lang): void => {
     const { location, recentLocations } = store.settings;
@@ -23,7 +23,7 @@ export function LanguageChoice({ label }: { label: string }) {
   };
   return (
     <Choice
-      label={label} value={store.settings.language} onChange={change}
+      label={label} labelHidden={labelHidden} value={store.settings.language} onChange={change}
       options={LANGUAGES.map((l) => ({ value: l.code, label: l.name }))}
     />
   );
@@ -31,7 +31,7 @@ export function LanguageChoice({ label }: { label: string }) {
 
 export function LanguagePage({ onBack }: Props) {
   const t = texts(settingsStrings);
-  return <Page title={t.language} onBack={onBack}><LanguageChoice label={t.language} /></Page>;
+  return <Page title={t.language} onBack={onBack}><LanguageChoice label={t.language} labelHidden /></Page>;
 }
 
 export function HolidaysPage({ onBack }: Props) {
@@ -40,9 +40,9 @@ export function HolidaysPage({ onBack }: Props) {
   return (
     <Page title={t.holidays} onBack={onBack}>
       <Choice
-        label={t.holidays} value={store.settings.holidays} onChange={(holidays) => store.updateSettings({ holidays })}
+        label={t.holidays} labelHidden value={store.settings.holidays} onChange={(holidays) => store.updateSettings({ holidays })}
         options={[
-          { value: 'auto', label: t.holidaysAuto, hint: t.holidaysAutoHint },
+          { value: 'auto', label: t.holidaysAuto },
           { value: 'israel', label: t.holidaysIsrael },
           { value: 'diaspora', label: t.holidaysDiaspora },
           { value: 'both', label: t.holidaysBoth },
@@ -89,11 +89,11 @@ export function AboutPage({ onBack }: Props) {
         <p>{t.aboutPrivacy}</p>
       </div>
       <Section title={c.testNoticeTitle}><p>{c.testNotice}</p></Section>
-      <Section title={t.aboutParts} hint={t.aboutPartsHint}>
+      <Section title={t.aboutParts}>
         <dl class="facts">
-          <div><dt>{t.fonts}</dt><dd dir="ltr">Rubik, David Libre (SIL Open Font License 1.1)</dd></div>
-          <div><dt>{t.cities}</dt><dd dir="ltr">city-timezones (MIT)</dd></div>
-          <div><dt>{t.software}</dt><dd dir="ltr">Preact, Capacitor (MIT)</dd></div>
+          <div><dt>{t.fonts}</dt><dd><bdi>Rubik, David Libre (SIL Open Font License 1.1)</bdi></dd></div>
+          <div><dt>{t.cities}</dt><dd><bdi>city-timezones (MIT)</bdi></dd></div>
+          <div><dt>{t.software}</dt><dd><bdi>Preact, Capacitor (MIT)</bdi></dd></div>
         </dl>
       </Section>
     </Page>

@@ -7,9 +7,9 @@ import { contactStrings } from '../../i18n/strings/contact.ts';
 import { exportStrings } from '../../i18n/strings/exports.ts';
 import { todayHere } from '../../logic/calendar.ts';
 import { calendarFile, historyCsv, partnerMessage, type ShareChoice } from '../../logic/exports.ts';
-import { Button, Checkbox, Field, Notice, Page, Section, Select, toast, Toggle } from '../../ui/kit.tsx';
+import { Button, Checkbox, Field, Notice, Page, revealError, Section, Select, toast, Toggle } from '../../ui/kit.tsx';
 import { HistoryPicker, rangeIsValid, rangeText, useHistoryChoice, writeHistory } from './HistoryPicker.tsx';
-import { looksLikeEmail } from './MessagePage.tsx';
+import { addressError, looksLikeEmail } from './MessagePage.tsx';
 import { ReviewPage, shareText } from './ReviewPage.tsx';
 
 export function PrintPage({ onBack }: { onBack: () => void }) {
@@ -82,16 +82,22 @@ export function PhoneCalendarPage({ onBack }: { onBack: () => void }) {
   const store = useStore();
   const t = texts(contactStrings);
   const [choice, setChoice] = useState<ShareChoice>(NOTHING);
+  const [tried, setTried] = useState(false);
   const today = todayHere(store.data);
   const text = partnerMessage(store.data, store.result, today, choice);
-  const save = (): void => void shareText('tal.ics', 'text/calendar', calendarFile(store.data, store.result, today, choice));
+  const save = (): void => {
+    setTried(true);
+    if (text) void shareText('tal.ics', 'text/calendar', calendarFile(store.data, store.result, today, choice));
+    else revealError();
+  };
   return (
-    <Page title={t.phoneCalendar} onBack={onBack} footer={<Button kind="primary" icon="share" disabled={!text} onClick={save}>{t.makeFile}</Button>}>
+    <Page title={t.phoneCalendar} onBack={onBack} footer={<Button kind="primary" icon="share" onClick={save}>{t.makeFile}</Button>}>
       <Notice tone="warning">{t.fileWarning}</Notice>
       <ShareToggles value={choice} onChange={setChoice} />
+      {tried && !something(choice) && <p class="error" role="alert">{t.partnerChoose}</p>}
       {something(choice) && (
         <Section title={t.preview}>
-          {text ? <p class="message-text" dir="auto">{text}</p> : <p class="hint">{t.partnerNothing}</p>}
+          {text ? <p class="message-text" dir="auto">{text}</p> : <p class="hint" role={tried ? 'alert' : undefined}>{t.partnerNothing}</p>}
         </Section>
       )}
     </Page>
@@ -111,6 +117,11 @@ export function PartnerPage({ onBack }: { onBack: () => void }) {
   const to = saved?.email ?? address.trim();
   const bad = !looksLikeEmail(to);
   const text = partnerMessage(store.data, store.result, todayHere(store.data), choice);
+  const proceed = (): void => {
+    setTried(true);
+    if (bad || !text) revealError();
+    else setReviewing(true);
+  };
   if (reviewing) {
     return (
       <ReviewPage
@@ -122,7 +133,7 @@ export function PartnerPage({ onBack }: { onBack: () => void }) {
   return (
     <Page
       title={t.partner} onBack={onBack}
-      footer={<Button kind="primary" disabled={!text} onClick={() => { setTried(true); setReviewing(!bad); }}>{t.toReview}</Button>}
+      footer={<Button kind="primary" onClick={proceed}>{t.toReview}</Button>}
     >
       {partners.length > 0 && (
         <Select
@@ -133,13 +144,14 @@ export function PartnerPage({ onBack }: { onBack: () => void }) {
       {!saved && (
         <Field
           label={t.to} type="email" dir="ltr" autocomplete="off" value={address} onInput={(e) => setAddress(e.currentTarget.value)}
-          {...(tried && bad ? { error: t.toBad } : {})}
+          {...(tried && bad ? { error: addressError(address) } : {})}
         />
       )}
       <ShareToggles value={choice} onChange={setChoice} />
+      {tried && !something(choice) && <p class="error" role="alert">{t.partnerChoose}</p>}
       {something(choice) && (
         <Section title={t.preview}>
-          {text ? <p class="message-text" dir="auto">{text}</p> : <p class="hint">{t.partnerNothing}</p>}
+          {text ? <p class="message-text" dir="auto">{text}</p> : <p class="hint" role={tried ? 'alert' : undefined}>{t.partnerNothing}</p>}
         </Section>
       )}
     </Page>

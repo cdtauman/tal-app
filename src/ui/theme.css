@@ -9,6 +9,8 @@
   --ink: #17302f;
   --muted: #566867;
   --line: #ddd6cc;
+  /* Around what can be filled in or switched: at least 3 to 1 against what is next to it. */
+  --edge: #848d8b;
   --deep: #0e4a52;
   --on-deep: #ffffff;
   /* Large areas of the main colour: top bar and status. */
@@ -50,6 +52,7 @@
   --ink: #e5eeec;
   --muted: #a0b3b2;
   --line: #2c4045;
+  --edge: #6f888d;
   --deep: #86cbcb;
   --on-deep: #08272b;
   --bar: #12414a;
@@ -108,10 +111,13 @@ a { color: var(--deep); }
   background: var(--bar); color: var(--on-bar);
 }
 .topbar h1 { flex: 1; }
+.topbar { min-height: calc(3.6rem + env(safe-area-inset-top)); }
+/* One thin line. The place to tap is taller than what is drawn. */
 .testing {
-  display: flex; gap: 0.5rem; align-items: center; width: 100%; padding: 0.45rem 1rem; background: var(--water);
-  color: var(--ink); font-size: 0.85rem;
+  position: relative; z-index: 1; display: flex; gap: 0.4rem; align-items: center; width: 100%; padding: 0.2rem 1rem; background: var(--water);
+  color: var(--ink); font-size: 0.8rem; line-height: 1.4;
 }
+.testing::before { content: ''; position: absolute; inset: -0.65rem 0; }
 .testing .icon { color: var(--deep); }
 .nav {
   position: fixed; inset-inline: 0; bottom: 0; height: var(--nav-h); padding-bottom: env(safe-area-inset-bottom);
@@ -144,6 +150,11 @@ a { color: var(--deep); }
 .hint { color: var(--muted); font-size: 0.88rem; max-width: 62ch; }
 .error { color: var(--danger); font-size: 0.88rem; }
 .empty { color: var(--muted); padding-block: 0.4rem; }
+.more summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; gap: 0.35rem; font-weight: 600; font-size: 0.93rem; color: var(--deep); list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: ''; width: 0.45rem; height: 0.45rem; margin-top: -0.2rem; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; }
+.more[open] summary::after { rotate: 225deg; margin-top: 0.25rem; }
+.more-body { padding-bottom: 0.4rem; font-size: 0.93rem; max-width: 62ch; }
 
 .rows { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
 .rows > * + * { border-top: 1px solid var(--line); }
@@ -158,7 +169,7 @@ a { color: var(--deep); }
 .is-disabled { opacity: 0.5; cursor: default; }
 input[type='checkbox'], input[type='radio'] { accent-color: var(--deep); width: 1.25rem; height: 1.25rem; margin: 0; flex: none; }
 .toggle input {
-  appearance: none; width: 2.9rem; height: 1.7rem; border-radius: 1rem; background: var(--line); position: relative; transition: background 0.15s;
+  appearance: none; width: 2.9rem; height: 1.7rem; border-radius: 1rem; background: var(--edge); position: relative; transition: background 0.15s;
 }
 .toggle input::after {
   content: ''; position: absolute; inset-block: 0.2rem; inset-inline-start: 0.2rem; width: 1.3rem; border-radius: 50%;
@@ -182,10 +193,19 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--deep); width: 
 .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; min-width: 0; }
 .field label { font-weight: 600; font-size: 0.93rem; }
 .field input, .field select, .field textarea {
-  width: 100%; min-height: 2.9rem; padding: 0.55rem 0.8rem; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-s);
+  width: 100%; min-height: 2.9rem; padding: 0.55rem 0.8rem; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-s);
 }
 .field textarea { resize: vertical; }
-.field input[aria-invalid] { border-color: var(--danger); }
+.field select {
+  appearance: none; padding-inline-end: 2.4rem; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50% 62%, transparent 62%), linear-gradient(-45deg, transparent 50%, var(--muted) 50% 62%, transparent 62%);
+  background-size: 0.45rem 0.45rem; background-repeat: no-repeat; background-position: right 1.35rem center, right 0.9rem center;
+}
+[dir='rtl'] .field select { background-position: left 0.9rem center, left 1.35rem center; }
+/* Outside a list, a box to tick starts where the fields start. */
+.checkbox { padding-inline: 0; }
+.rows .checkbox { padding-inline: 1rem; }
+.field [aria-invalid] { border-color: var(--danger); }
 .field-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: 0.8rem; }
 
 .notice { display: flex; gap: 0.6rem; padding: 0.75rem 0.9rem; border-radius: var(--r-s); font-size: 0.92rem; background: var(--water); }
@@ -216,6 +236,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--deep); width: 
   width: 100%; max-width: 40rem; max-height: 92dvh; display: flex; flex-direction: column; background: var(--ground);
   border-radius: var(--r-l) var(--r-l) 0 0; animation: rise 0.2s ease-out;
 }
+:root[data-theme='dark'] :is(.sheet, .dialog) { box-shadow: 0 0 0 1px var(--line); }
 @keyframes rise { from { transform: translateY(1.5rem); } }
 .sheet-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1.1rem 0.3rem; }
 .sheet-head h2 { flex: 1; }

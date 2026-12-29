@@ -3,9 +3,10 @@ import { useState } from 'preact/hooks';
 import { onahDay, onahPart, POLICY, type ExpectedOnah, type LocalMoment, type OnahKind } from '../../engine/src/index.ts';
 import type { CustomOnah } from '../core/model.ts';
 import { useStore } from '../core/store.ts';
-import { civilDateShort, hebrewOfDay, momentLong, timeText, weekdayText } from '../i18n/dates.ts';
+import { civilDateShort, dayBrief, hebrewOfDay, momentBrief, momentLong, timeText, weekdayText } from '../i18n/dates.ts';
 import { fill, texts } from '../i18n/index.ts';
 import { calendarStrings } from '../i18n/strings/calendar.ts';
+import { vestotStrings } from '../i18n/strings/vestot.ts';
 import { common } from '../i18n/strings/common.ts';
 import { policyText } from '../i18n/strings/policy.ts';
 import { explainOnah, kindLetter, kindName, partName } from '../logic/explain.ts';
@@ -22,13 +23,20 @@ export function spanText(from: LocalMoment, to: LocalMoment): string {
     : fill(t.spanDays, { from: momentLong(from), to: momentLong(to) });
 }
 
+/** The same in one short line. */
+export function spanBrief(from: LocalMoment, to: LocalMoment): string {
+  const t = texts(calendarStrings);
+  return from.day === to.day
+    ? fill(t.spanDay, { date: dayBrief(from.day), from: timeText(from), to: timeText(to) })
+    : fill(t.spanDays, { from: momentBrief(from), to: momentBrief(to) });
+}
+
 export const onahTitle = (o: ExpectedOnah): string => (o.orZarua ? texts(common).orZarua : kindName(o.kind));
 
-/** Night, day or both, and the Hebrew date, which is not the civil one when the onah begins in the evening. */
-export const onahPlace = (o: ExpectedOnah): string =>
-  `${o.first === o.last ? partName(onahPart(o.first)) : texts(calendarStrings).wholeDay}, ${hebrewOfDay(onahDay(o.first), undefined, false)}`;
+/** Night, day or both. */
+const onahPartText = (o: ExpectedOnah): string => (o.first === o.last ? partName(onahPart(o.first)) : texts(calendarStrings).wholeDay);
 
-export function OnahCard({ onah, open: startOpen = false }: { onah: ExpectedOnah; open?: boolean }) {
+export function OnahCard({ onah, open: startOpen = false, passed = false }: { onah: ExpectedOnah; open?: boolean; passed?: boolean }) {
   const { result } = useStore();
   const [open, setOpen] = useState(startOpen);
   const uncertain = onah.policies.filter((key) => POLICY[key].confidence !== 'confirmed');
@@ -37,14 +45,18 @@ export function OnahCard({ onah, open: startOpen = false }: { onah: ExpectedOnah
       <button type="button" class="onah-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <KindMark kind={onah.orZarua ? 'orZarua' : onah.kind} />
         <span class="row-text">
-          <strong class="row-title">{onahTitle(onah)}</strong>
-          <span>{onahPlace(onah)}</span>
-          <span class="row-value">{spanText(onah.from, onah.to)}</span>
+          <span class="onah-name">
+            <strong>{onahTitle(onah)}</strong> <span>{onahPartText(onah)}</span>
+            {passed && <span class="passed">{texts(vestotStrings).passed}</span>}
+          </span>
+          <span class="onah-time num">{spanBrief(onah.from, onah.to)}</span>
         </span>
         <span class="onah-why">{texts(calendarStrings).why}</span>
       </button>
       {open && (
         <div class="onah-reasons">
+          {/* The Hebrew date is not the civil one when the onah begins in the evening. */}
+          <p><strong>{hebrewOfDay(onahDay(onah.first))}</strong><br />{spanText(onah.from, onah.to)}</p>
           {explainOnah(onah, result.cycles).map((line) => <p key={line}>{line}</p>)}
           {uncertain.length > 0 && (
             <div class="onah-open">
@@ -66,8 +78,8 @@ export function CustomOnahCard({ onah, from, to, children }: {
       <div class="onah-head">
         <KindMark kind="custom" />
         <span class="row-text">
-          <span class="row-title">{onah.name}</span>
-          <span class="row-value">{spanText(from, to)}</span>
+          <span class="onah-name"><strong>{onah.name}</strong> <span>{partName(onah.part)}</span></span>
+          <span class="onah-time num">{spanBrief(from, to)}</span>
         </span>
         {children}
       </div>

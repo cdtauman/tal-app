@@ -1,13 +1,18 @@
 /* What comes next --------------------------------------------------------------------------------- */
-.status { background: var(--bar); color: var(--on-bar); padding: 0.4rem 1rem 1.1rem; display: grid; gap: 0.3rem; justify-items: start; }
-.status-main { font-family: var(--display); font-size: 1.3rem; line-height: 1.3; font-weight: 500; text-wrap: balance; }
-.link { text-decoration: underline; text-underline-offset: 0.2em; min-height: 2.4rem; font-weight: 600; }
+.calendar-top {
+  display: flex; align-items: center; gap: 0.1rem; padding: calc(0.35rem + env(safe-area-inset-top)) 0.25rem 0.35rem; padding-inline-start: 1rem;
+  min-height: calc(3.6rem + env(safe-area-inset-top)); background: var(--bar); color: var(--on-bar);
+}
+.status { flex: 1; min-width: 0; display: flex; align-items: center; min-height: 2.75rem; font-family: var(--display); font-size: 1.15rem; line-height: 1.25; font-weight: 500; }
+.status span { text-wrap: balance; }
+.calendar-top :focus-visible { outline-color: var(--on-bar); outline-offset: -2px; }
+.link { text-decoration: underline; text-underline-offset: 0.2em; min-height: 2.75rem; font-weight: 600; }
 .manual-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; padding: 0.4rem 1rem; background: var(--danger); color: var(--on-danger); }
 
-.month-head { display: flex; align-items: center; padding: 0.5rem 0.25rem; max-width: 64rem; margin-inline: auto; }
+.month-head { display: flex; align-items: center; padding: 0.1rem 0.25rem; max-width: 64rem; margin-inline: auto; }
 .month-title { flex: 1; text-align: center; min-width: 0; }
-.month-title h2 { font-size: 1.45rem; }
-.month-title p { color: var(--muted); font-size: 0.87rem; }
+.month-title h2 { font-size: 1.3rem; }
+.month-title p { color: var(--muted); font-size: 0.82rem; line-height: 1.3; }
 [dir='rtl'] .turn-on svg, [dir='ltr'] .turn-back svg { transform: scaleX(-1); }
 
 /* The month: every week is one surface, and its nights and days are drawn to scale. ----------------- */
@@ -30,9 +35,11 @@
 .day-main { font-family: var(--display); font-size: 1.2rem; font-weight: 700; min-width: 1.55em; line-height: 1.55em; text-align: center; margin-inline-start: -0.1em; }
 .day-second { font-size: 0.72rem; color: var(--muted); }
 .is-rest .day-main { color: var(--deep); }
-.is-outside > * { opacity: 0.42; }
+.is-outside { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.is-outside .day-main { color: var(--muted); font-weight: 500; }
 .day[aria-current='date'] .day-main { background: var(--deep); color: var(--on-deep); border-radius: 50%; }
-.day-word, .day-holiday, .day-month { font-size: 0.7rem; overflow-wrap: anywhere; hyphens: auto; }
+/* With large text the words stop growing where they would no longer fit the width of a day. */
+.day-word, .day-holiday, .day-month { font-size: min(0.7rem, 3.5cqi); overflow-wrap: anywhere; hyphens: auto; }
 .day-word { font-weight: 700; }
 .day-month { color: var(--muted); }
 .day-holiday { color: var(--deep); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -41,7 +48,7 @@
 .word-immersion { color: var(--deep); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
 .word-mikvehClosed, .word-immersionPostponed { color: var(--danger); }
 .word-ovulation, .word-summerTime, .word-winterTime { color: var(--muted); font-weight: 500; }
-.day-marks { display: flex; gap: 0.15rem; font-size: 0.72rem; }
+.day-marks { display: flex; gap: 0.15rem; font-size: 0.85rem; }
 
 .wash, .band, .sky { position: absolute; pointer-events: none; }
 .wash { inset-block: 0; }
@@ -65,17 +72,19 @@
   .band b:only-child { margin-inline: auto; }
 }
 
-.legend summary { cursor: pointer; min-height: 2.6rem; display: flex; align-items: center; font-weight: 600; color: var(--deep); }
-.legend ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.55rem 1rem; }
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.55rem 1rem; }
 .legend li, .legend-sky { display: flex; align-items: center; gap: 0.5rem; }
 .legend-sky { margin-top: 0.8rem; color: var(--muted); font-size: 0.88rem; }
 .swatch { width: 1.5rem; height: 1.3rem; border-radius: 0.3rem; flex: none; }
 .swatch-sky { height: 0.35rem; background: linear-gradient(to left, var(--sky-night) 45%, var(--sky-day) 55%); }
 
 /* An onah and its reason ---------------------------------------------------------------------------- */
-.onah-head { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.65rem 0.9rem; min-height: 3.3rem; }
-.onah-why { color: var(--deep); text-decoration: underline; text-underline-offset: 0.2em; font-size: 0.9rem; }
-.onah-reasons { padding: 0 0.9rem 0.8rem; padding-inline-start: 2.9rem; display: grid; gap: 0.45rem; }
+.onah-head { display: flex; align-items: center; gap: 0.7rem; width: 100%; padding: 0.3rem 0.9rem; min-height: 3.25rem; line-height: 1.35; }
+.onah-name > span { color: var(--muted); font-size: 0.87rem; margin-inline-start: 0.25rem; }
+.onah-name .passed { color: var(--ink); background: var(--sunken); border-radius: var(--r-s); padding: 0.05rem 0.45rem; font-size: 0.8rem; }
+.onah-time { font-size: 0.87rem; }
+.onah-why { color: var(--deep); font-weight: 600; font-size: 0.85rem; }
+.onah-reasons { padding: 0 0.9rem 0.8rem; padding-inline-start: 2.95rem; display: grid; gap: 0.45rem; }
 .onah-open { border-inline-start: 3px solid var(--k-onahBeinonit); padding-inline-start: 0.7rem; color: var(--muted); font-size: 0.9rem; }
 
 /* The day, forms ------------------------------------------------------------------------------------- */

@@ -192,6 +192,7 @@ const escape = (s: string): string =>
 const PRINT_STYLE = `
 @page { margin: 16mm 14mm; }
 body { font-family: 'David Libre', 'David', 'Noto Serif Hebrew', serif; color: #17302f; font-size: 11pt; line-height: 1.45; margin: 0; }
+@media screen { body { padding: 10px 12px; } }
 h1 { font-size: 19pt; margin: 0 0 2pt; } h2 { font-size: 13pt; margin: 14pt 0 4pt; }
 .intro { color: #4c5d5c; margin: 0; } p { margin: 0 0 4pt; }
 table { border-collapse: collapse; width: 100%; font-size: 9.5pt; } thead { display: table-header-group; }

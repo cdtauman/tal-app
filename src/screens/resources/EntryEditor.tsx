@@ -1,10 +1,10 @@
-import { useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { newId, type ResourceEntry } from '../../core/model.ts';
 import { useStore } from '../../core/store.ts';
 import { fill, texts } from '../../i18n/index.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { resourcesStrings } from '../../i18n/strings/resources.ts';
-import { Button, Field, Select, Sheet, TextArea, toast } from '../../ui/kit.tsx';
+import { Button, Field, revealError, Select, Sheet, TextArea, toast } from '../../ui/kit.tsx';
 import { doneToast } from '../calendar/actions.tsx';
 import { CATEGORIES, categoryOf, phoneLink, websiteLink, type Category } from './directory.ts';
 
@@ -15,7 +15,6 @@ export function EntryEditor({ entry, category: firstCategory, onClose, onSaved }
   const store = useStore();
   const t = texts(resourcesStrings);
   const c = texts(common);
-  const fields = useRef<HTMLDivElement>(null);
   const [category, setCategory] = useState<Category>(entry ? categoryOf(entry) : firstCategory);
   const [name, setName] = useState(entry?.name ?? '');
   const [description, setDescription] = useState(entry?.description ?? '');
@@ -31,8 +30,7 @@ export function EntryEditor({ entry, category: firstCategory, onClose, onSaved }
   const save = (): void => {
     if (websiteIsWrong || phones.some(phoneIsWrong)) {
       setTried(true);
-      setTimeout(() => fields.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus());
-      return;
+      return revealError();
     }
     const saved: ResourceEntry = {
       id: entry?.id ?? newId(), category, name: name.trim(), description: description.trim(), contact: contact.trim(),
@@ -59,7 +57,7 @@ export function EntryEditor({ entry, category: firstCategory, onClose, onSaved }
         </>
       )}
     >
-      <div class="entry-fields" ref={fields}>
+      <div class="entry-fields">
         <Field label={c.name} value={name} data-autofocus autocomplete="off" onInput={(e) => setName(e.currentTarget.value)} />
         <Select label={t.category} value={category} onChange={setCategory} options={CATEGORIES.map((value) => ({ value, label: t[value] }))} />
         {phones.map((phone, i) => (

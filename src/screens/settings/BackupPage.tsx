@@ -5,7 +5,7 @@ import { NotABackupError, useStore } from '../../core/store.ts';
 import { civilDateShort, isoText } from '../../i18n/dates.ts';
 import { texts } from '../../i18n/index.ts';
 import { settingsStrings } from '../../i18n/strings/settings.ts';
-import { Button, confirmAction, Field, Notice, Page, Section, toast } from '../../ui/kit.tsx';
+import { Button, confirmAction, Field, Notice, Page, revealError, Section, toast } from '../../ui/kit.tsx';
 import { SecretForm } from './SecretForm.tsx';
 
 export function BackupPage({ onBack }: { onBack: () => void }) {
@@ -23,13 +23,14 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
     } catch {
       // The share sheet was closed, or the file could not be written.
       setFailed(true);
+      revealError();
     }
   };
   return (
     <Page title={t.backup} onBack={onBack}>
       <Section title={t.exportTitle} hint={t.exportHint}>
         <SecretForm kind="passphrase" submit={t.exportButton} onSubmit={make} />
-        {failed && <Notice tone="warning">{t.exportCancelled}</Notice>}
+        {failed && <Notice tone="warning" alert>{t.exportCancelled}</Notice>}
       </Section>
       <Section title={t.restoreTitle} hint={t.restoreHint}>
         <RestoreBackup askFirst onRestored={onBack} />
@@ -63,6 +64,7 @@ export function RestoreBackup({ askFirst, onRestored }: { askFirst: boolean; onR
       setPassphrase('');
     } catch {
       setError(t.notBackup);
+      revealError();
     }
   };
   const open = async (e: Event): Promise<void> => {
@@ -74,10 +76,14 @@ export function RestoreBackup({ askFirst, onRestored }: { askFirst: boolean; onR
       const data = await store.readBackup(file, passphrase);
       const known: boolean = data.version === 1 && Array.isArray(data.cycles) && typeof data.settings === 'object';
       if (known) setOpened({ data, createdAt: (JSON.parse(file) as { createdAt: string }).createdAt });
-      else setError(t.otherVersion);
+      else {
+        setError(t.otherVersion);
+        revealError();
+      }
     } catch (x) {
       if (x instanceof NotABackupError) setFile(null);
       setError(x instanceof NotABackupError ? t.notBackup : t.wrongPassphrase);
+      revealError();
     } finally {
       setBusy(false);
     }
@@ -96,7 +102,7 @@ export function RestoreBackup({ askFirst, onRestored }: { askFirst: boolean; onR
   return (
     <div class="stack">
       <Button onClick={() => void choose()}>{t.chooseFile}</Button>
-      {error && <Notice tone="warning">{error}</Notice>}
+      {error && <Notice tone="warning" alert>{error}</Notice>}
       {file !== null && !opened && (
         <form class="form" onSubmit={(e) => void open(e)}>
           <Field

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect } from 'preact/hooks';
 import { useStore } from '../core/store.ts';
 import { languageInfo, texts } from '../i18n/index.ts';
 import { appStrings } from '../i18n/strings/app.ts';
@@ -10,12 +10,10 @@ import { SettingsScreen } from '../screens/settings/SettingsScreen.tsx';
 import { SetupScreen } from '../screens/setup/SetupScreen.tsx';
 import { VestotScreen } from '../screens/vestot/VestotScreen.tsx';
 import { Icon, type IconName } from './icons.tsx';
-import { Button, IconButton, MessageHost, Notice, Sheet } from './kit.tsx';
+import { MessageHost, Notice } from './kit.tsx';
 import { DamagedScreen, LockScreen } from './LockScreen.tsx';
 import { goTo, usePlace, type Tab } from './nav.ts';
-
-/** Set to true only after a rabbi has approved the calculations and the customs. */
-export const RABBI_APPROVED = false;
+import { LockButton, TestingBar } from './TopBar.tsx';
 
 const TABS: readonly { tab: Tab; icon: IconName; label: keyof (typeof appStrings)['he'] }[] = [
   { tab: 'calendar', icon: 'calendar', label: 'tabCalendar' },
@@ -46,36 +44,22 @@ function useDocumentStyle(): void {
   }, [theme]);
 }
 
-function TestingBar() {
-  const [open, setOpen] = useState(false);
-  const c = texts(common);
-  if (RABBI_APPROVED) return null;
-  return (
-    <>
-      <button type="button" class="testing" onClick={() => setOpen(true)}>
-        <Icon name="info" size={18} />
-        <span>{c.testNoticeShort}</span>
-      </button>
-      {open && (
-        <Sheet title={c.testNoticeTitle} onClose={() => setOpen(false)} footer={<Button kind="primary" onClick={() => setOpen(false)}>{c.close}</Button>}>
-          <p>{c.testNotice}</p>
-        </Sheet>
-      )}
-    </>
-  );
-}
-
 function Main() {
   const store = useStore();
   const { tab, visit, vestotView } = usePlace();
   const t = texts(appStrings);
   return (
     <div class="shell">
-      <header class="topbar">
-        <h1>{TABS.filter((x) => x.tab === tab).map((x) => (tab === 'calendar' ? texts(common).appName : t[x.label]))}</h1>
-        {store.vault.hasCode && <IconButton icon="lock" label={t.lockNow} onClick={() => store.lock()} />}
-      </header>
-      <TestingBar />
+      {/* The calendar has a header of its own, with the message for today. */}
+      {tab !== 'calendar' && (
+        <>
+          <header class="topbar">
+            <h1>{TABS.filter((x) => x.tab === tab).map((x) => t[x.label])}</h1>
+            <LockButton />
+          </header>
+          <TestingBar />
+        </>
+      )}
       {store.saveFailed && <Notice tone="warning">{texts(common).saveFailed}</Notice>}
       <main key={`${tab}-${visit}`}>
         {tab === 'calendar' && <CalendarScreen />}

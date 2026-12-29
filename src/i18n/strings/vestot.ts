@@ -4,16 +4,16 @@ import { defineStrings } from '../index.ts';
 export const vestotStrings = defineStrings({
   he: {
     history: 'היסטוריה', onot: 'עונות', notes: 'הערות', statistics: 'סטטיסטיקה', view: 'תצוגה',
-    historyEmpty: 'עוד אין ראיות. הראייה הראשונה נרשמת בלוח.', toCalendar: 'ללוח',
+    historyEmpty: 'אין עדיין ראיות. הראשונה נרשמת בלוח.', toCalendar: 'מעבר ללוח',
     intervalLabel: 'הפלגה', noInterval: 'אין הפלגה', hefsekOn: 'הפסק טהרה: {date}', noHefsek: 'עוד לא נרשם הפסק', editHint: 'לעריכת הראייה',
     count: 'ראייה אחת|שתי ראיות|{n} ראיות', birthLine: 'לידה או הפלה',
     showDetails: 'הצגת פרטים', none: 'אין', passed: 'עברה', manual: 'במצב ידני לא מחושבות עונות.',
     fixedActive: 'פעיל', fixedDormant: 'רדום', fixedState: '{pattern}. {state}, מאז {date}.',
     answers: 'תשובות שנתת על דפוסים', answersHint: 'מחיקת תשובה מחזירה את השאלה ללוח.',
     answerAccept: 'אושר', answerReject: 'נדחה', answerMakeDormant: 'הפך לרדום', answerKeepActive: 'נשאר פעיל', answerRemove: 'נמחק', answerUnanswered: 'בלי תשובה',
-    deleteAnswer: 'למחוק את התשובה', deleteAnswerTitle: 'למחוק את התשובה?', answerDeleted: 'התשובה נמחקה',
+    deleteAnswer: 'מחיקת התשובה', deleteAnswerTitle: 'למחוק את התשובה?', answerDeleted: 'התשובה נמחקה',
     notesCount: 'הערה אחת|שתי הערות|{n} הערות', notesEmpty: 'אין הערות.', addNote: 'הערה חדשה',
-    observations: 'שאלות, כתמים ובדיקות', observationsHint: 'רישום שמחכה לתשובת רב, או שכבר נענה.', observationsEmpty: 'אין רישומים.', waiting: 'מחכה לתשובה', addObservation: 'רישום חדש',
+    observations: 'שאלות, כתמים ובדיקות', observationsHint: 'שאלות לרב, פתוחות וסגורות', observationsEmpty: 'אין רישומים.', waiting: 'מחכה לתשובה', addObservation: 'רישום חדש',
   },
   en: {
     history: 'History', onot: 'Onot', notes: 'Notes', statistics: 'Statistics', view: 'View',

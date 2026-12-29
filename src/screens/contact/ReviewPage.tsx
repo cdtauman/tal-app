@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { getStore } from '../../core/store.ts';
 import { texts } from '../../i18n/index.ts';
 import { contactStrings } from '../../i18n/strings/contact.ts';
-import { Button, Notice, Page, toast } from '../../ui/kit.tsx';
+import { Button, Notice, Page, revealError, toast } from '../../ui/kit.tsx';
 
 export interface Outgoing {
   to: string;
@@ -45,6 +45,7 @@ export function ReviewPage({ message, onBack, onDone }: { message: Outgoing; onB
       onDone();
     } catch {
       setNoApp(true);
+      revealError();
     }
   };
   const whole = [message.subject, message.body].filter(Boolean).join('\n\n');
@@ -54,11 +55,11 @@ export function ReviewPage({ message, onBack, onDone }: { message: Outgoing; onB
       footer={<Button kind="primary" icon="mail" onClick={() => void open()}>{t.openMail}</Button>}
     >
       <Notice>{t.reviewHint}</Notice>
-      {noApp && <Notice tone="warning">{t.noMailApp}</Notice>}
+      {noApp && <Notice tone="warning" alert>{t.noMailApp}</Notice>}
       <dl class="facts review-facts">
         <div><dt>{t.reviewTo}</dt><dd>{message.toName && <>{message.toName} </>}<bdi>{message.to}</bdi></dd></div>
         <div><dt>{t.reviewRange}</dt><dd>{message.range ?? t.reviewNone}</dd></div>
-        <div><dt>{t.subject}</dt><dd>{message.subject}</dd></div>
+        {message.subject && <div><dt>{t.subject}</dt><dd>{message.subject}</dd></div>}
       </dl>
       <section class="section">
         <h2>{t.reviewText}</h2>

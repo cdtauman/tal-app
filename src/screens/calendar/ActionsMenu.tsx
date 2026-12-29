@@ -7,7 +7,11 @@ import { goTo } from '../../ui/nav.ts';
 
 export type MenuTarget = 'goTo' | 'note' | 'custom' | 'undo' | 'send' | 'print';
 
-export function ActionsMenu({ onChoose, onClose }: { onChoose: (target: MenuTarget) => void; onClose: () => void }) {
+export function ActionsMenu({ onChoose, onClose, onEarly }: {
+  onChoose: (target: MenuTarget) => void; onClose: () => void;
+  /** Present only while a hefsek before the customary day can be asked for. */
+  onEarly?: () => void;
+}) {
   const store = useStore();
   const t = texts(calendarStrings);
   const { manualMode, calendar } = store.settings;
@@ -24,6 +28,7 @@ export function ActionsMenu({ onChoose, onClose }: { onChoose: (target: MenuTarg
         <Row icon="pencil" title={t.noteNew} onClick={() => onChoose('note')} />
         <Row icon="list" title={t.menuNotes} onClick={() => { onClose(); goTo('vestot', 'notes'); }} />
         <Row icon="plus" title={t.customNew} onClick={() => onChoose('custom')} />
+        {onEarly && <Row icon="plus" title={t.earlyLink} onClick={() => { onClose(); onEarly(); }} />}
       </div>
       <div class="rows">
         <Row icon="search" title={t.menuGoTo} onClick={() => onChoose('goTo')} />

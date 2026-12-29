@@ -4,7 +4,7 @@ export const common = defineStrings({
   he: {
     appName: 'טל',
     save: 'שמירה', cancel: 'ביטול', delete: 'מחיקה', edit: 'עריכה', close: 'סגירה', back: 'חזרה', add: 'הוספה',
-    continue: 'המשך', undo: 'לבטל', done: 'סיום', choose: 'בחירה', yes: 'כן', no: 'לא', none: 'אין', more: 'עוד',
+    continue: 'המשך', undo: 'ביטול', done: 'סיום', choose: 'בחירה', yes: 'כן', no: 'לא', none: 'אין', more: 'עוד',
     date: 'תאריך', time: 'שעה', name: 'שם', text: 'טקסט', today: 'היום', saved: 'נשמר', optional: 'לא חובה',
     night: 'לילה', day: 'יום', nightOnah: 'עונת לילה', dayOnah: 'עונת יום',
     onahBeinonit: 'עונה בינונית', dayOfMonth: 'יום החודש', interval: 'הפלגה', fixed: 'וסת קבוע', orZarua: 'אור זרוע',
@@ -19,7 +19,8 @@ export const common = defineStrings({
     testNotice:
       'רב עוד לא בדק את החישובים. אין להסתמך עליהם למעשה, ובכל שאלה פונים לרב. האפליקציה מחשבת לפי כללים ואינה פוסקת.',
     unconfirmedRule: 'כלל שמחכה לאישור רב',
-    saveFailed: 'השינוי האחרון לא נשמר במכשיר. כדאי לפנות מקום ולנסות שוב.',
+    saveFailed: 'השינוי האחרון לא נשמר. ייתכן שחסר מקום בטלפון.',
+    how: 'איך זה מחושב',
   },
   en: {
     appName: 'Tal',
@@ -41,6 +42,7 @@ export const common = defineStrings({
       'A rabbi has not yet checked the calculations. Do not rely on them in practice, and ask a rabbi about any question. The app calculates by rules; it does not give rulings.',
     unconfirmedRule: 'A rule waiting for a rabbi’s approval',
     saveFailed: 'The last change was not saved on this device. Free up some space and try again.',
+    how: 'How it is worked out',
   },
   fr: {
     appName: 'Tal',
@@ -65,6 +67,7 @@ export const common = defineStrings({
       'Aucun rabbin n’a encore vérifié les calculs. Ne vous y fiez pas en pratique et adressez toute question à un rabbin. L’application calcule selon des règles ; elle ne tranche pas.',
     unconfirmedRule: 'Règle en attente de l’accord d’un rabbin',
     saveFailed: 'La dernière modification n’a pas été enregistrée. Libérez de l’espace et réessayez.',
+    how: 'Comment c’est calculé',
   },
   es: {
     appName: 'Tal',
@@ -87,6 +90,7 @@ export const common = defineStrings({
       'Ningún rabino ha revisado aún los cálculos. No se base en ellos en la práctica y consulte cualquier duda con un rabino. La aplicación calcula según reglas; no dictamina.',
     unconfirmedRule: 'Regla pendiente de la aprobación de un rabino',
     saveFailed: 'El último cambio no se guardó en el dispositivo. Libere espacio e inténtelo de nuevo.',
+    how: 'Cómo se calcula',
   },
   ru: {
     appName: 'Таль',
@@ -110,5 +114,6 @@ export const common = defineStrings({
       'Раввин ещё не проверил расчёты. Не полагайтесь на них на практике и с любым вопросом обращайтесь к раввину. Приложение считает по правилам и не выносит решений.',
     unconfirmedRule: 'Правило ждёт одобрения раввина',
     saveFailed: 'Последнее изменение не сохранилось на устройстве. Освободите место и попробуйте снова.',
+    how: 'Как это считается',
   },
 });

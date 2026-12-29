@@ -1,10 +1,11 @@
 /** Reading an earlier history from a table file or from typed lines. Nothing is added before it is shown. */
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GeoLocation } from '../../../engine/src/index.ts';
 import { BLOCKING, computeHistory, historyProblems, sortCycles } from '../../core/history.ts';
 import { useStore } from '../../core/store.ts';
 import { fill, plural, texts } from '../../i18n/index.ts';
 import { calendarStrings } from '../../i18n/strings/calendar.ts';
+import { common } from '../../i18n/strings/common.ts';
 import { contactStrings } from '../../i18n/strings/contact.ts';
 import { readHistory, type ImportProblem } from '../../logic/exports.ts';
 import { Changes } from '../../ui/Changes.tsx';
@@ -36,6 +37,12 @@ export function ImportPage({ onBack }: { onBack: () => void }) {
     return { problems, fresh, knownCount: cycles.length - fresh.length, found, blocking, merged, ready, after };
   }, [checked, text, place, data, settings]);
 
+  // The results are below a long field: without this, the button seems to do nothing.
+  const results = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (checked) results.current?.scrollIntoView({ block: 'start' });
+  }, [checked, text]);
+
   const change = (value: string): void => { setText(value); setChecked(false); };
   const pick = async (): Promise<void> => {
     try {
@@ -50,7 +57,7 @@ export function ImportPage({ onBack }: { onBack: () => void }) {
   const add = (): void => {
     if (!read || !possible) return;
     store.record('importHistory', (d) => { d.cycles = read.ready; });
-    toast(t.importDone, { label: texts(calendarStrings).undoLast, run: () => store.undo() });
+    toast(t.importDone, { label: texts(common).undo, run: () => store.undo() });
     onBack();
   };
   return (
@@ -64,7 +71,7 @@ export function ImportPage({ onBack }: { onBack: () => void }) {
       <TextArea label={t.importText} hint={t.importIntro} dir="ltr" rows={7} value={text} onInput={(e) => change(e.currentTarget.value)} />
       <div class="rows"><Row icon="pin" title={t.importPlace} value={place.name} onClick={() => setPicking(true)} /></div>
       {read && (
-        <>
+        <div class="import-results" ref={results} role="status">
           <Section>
             {read.fresh.length > 0 ? <p><strong>{plural(t.importFound, read.fresh.length)}</strong></p> : <p>{t.importNothing}</p>}
             {read.knownCount > 0 && <p>{fill(t.importKnown, { n: read.knownCount })}</p>}
@@ -73,7 +80,7 @@ export function ImportPage({ onBack }: { onBack: () => void }) {
             <Section title={t.importProblems}>
               <ul class="import-problems">
                 {read.problems.map((p) => (
-                  <li key={p.line}><strong>{reason[p.type]}</strong> <bdi>{fill(t.importLine, { n: p.line, text: p.text })}</bdi></li>
+                  <li key={p.line}><bdi>{fill(t.importLine, { n: p.line, text: p.text })}</bdi><br /><strong>{reason[p.type]}</strong></li>
                 ))}
               </ul>
             </Section>
@@ -92,7 +99,7 @@ export function ImportPage({ onBack }: { onBack: () => void }) {
               <Changes before={store.result.expected} after={read.after!.result.expected} />
             </Section>
           )}
-        </>
+        </div>
       )}
       {picking && (
         <LocationPicker value={place} recent={settings.recentLocations} onPick={(l) => { setPlace(l); setPicking(false); }} onClose={() => setPicking(false)} />

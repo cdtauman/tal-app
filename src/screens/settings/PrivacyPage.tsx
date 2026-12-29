@@ -6,7 +6,7 @@ import { plural, texts } from '../../i18n/index.ts';
 import { appStrings } from '../../i18n/strings/app.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { settingsStrings } from '../../i18n/strings/settings.ts';
-import { Button, Choice, Field, Notice, Page, Section, Sheet, toast, Toggle } from '../../ui/kit.tsx';
+import { Button, Choice, Field, Notice, Page, revealError, Section, Sheet, toast, Toggle } from '../../ui/kit.tsx';
 import { SecretForm } from './SecretForm.tsx';
 
 const DELAYS: readonly Settings['lockAfterMinutes'][] = [0, 1, 5, 15];
@@ -48,6 +48,7 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
     } catch (e) {
       console.error(e);
       setError(t.failed);
+      revealError();
     }
   };
   const setFinger = (on: boolean): Promise<void> => attempt(async () => {
@@ -63,7 +64,7 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
 
   return (
     <Page title={t.privacy} onBack={onBack}>
-      {error && <Notice tone="warning">{error}</Notice>}
+      {error && <Notice tone="warning" alert>{error}</Notice>}
       <Section title={t.codeSection} hint={t.codeWhy}>
         {vault.hasCode ? (
           <div class="button-row">

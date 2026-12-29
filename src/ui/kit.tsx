@@ -32,6 +32,20 @@ export function IconButton({ icon, label, onClick, pressed }: { icon: IconName; 
   );
 }
 
+/**
+ * After a form refused to go on: brings the first mistake of the top layer into view, and puts the cursor in its field.
+ * A mistake that stays below the fold, behind the fixed button, looks like a button that does nothing.
+ */
+export function revealError(): void {
+  setTimeout(() => {
+    const layers = document.querySelectorAll<HTMLElement>('.setup, .page, .sheet');
+    const found = layers[layers.length - 1]?.querySelector<HTMLElement>('[aria-invalid], [role="alert"]');
+    if (!found) return;
+    if (found.matches('input, textarea, select')) found.focus({ preventScroll: true });
+    (found.closest<HTMLElement>('.field') ?? found).scrollIntoView({ block: 'center' });
+  });
+}
+
 const FOCUSABLE = 'button:not(:disabled),input:not(:disabled),select,textarea,a[href],[tabindex="0"]';
 
 /** Keeps the keyboard inside an open layer, and gives focus back when it closes. */
@@ -173,13 +187,15 @@ export interface Option<T> {
 }
 
 /** One choice out of a few, all visible. */
-export function Choice<T extends string | number | boolean>({ label, options, value, onChange, disabled }: {
-  label: string; options: readonly Option<T>[]; value: T | null; onChange: (v: T) => void; disabled?: boolean;
+export function Choice<T extends string | number | boolean>({ label, labelHidden, options, value, onChange, disabled }: {
+  label: string;
+  /** When the title of the page already says it. */
+  labelHidden?: boolean; options: readonly Option<T>[]; value: T | null; onChange: (v: T) => void; disabled?: boolean;
 }) {
   const name = useId();
   return (
     <fieldset class="choice" disabled={disabled}>
-      <legend>{label}</legend>
+      <legend class={labelHidden ? 'visually-hidden' : ''}>{label}</legend>
       {options.map((o) => (
         <label key={String(o.value)}>
           <input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} />
@@ -224,13 +240,17 @@ export function Field({ label, hint, error, ...rest }: InputProps) {
   );
 }
 
-export function TextArea({ label, hint, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: string }) {
+export function TextArea({ label, hint, error, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label: string; hint?: string; error?: string;
+}) {
   const id = useId();
   return (
     <div class="field">
       <label for={id}>{label}</label>
-      <textarea id={id} rows={4} {...rest} />
-      {hint && <p class="hint">{hint}</p>}
+      <textarea
+        id={id} rows={4} aria-invalid={error ? true : undefined} aria-describedby={hint || error ? `${id}-d` : undefined} {...rest}
+      />
+      {(error || hint) && <p id={`${id}-d`} class={error ? 'error' : 'hint'}>{error ?? hint}</p>}
     </div>
   );
 }
@@ -255,13 +275,23 @@ export function Select<T extends string | number>({ label, options, value, onCha
   );
 }
 
+/** An explanation for whoever wants it, closed at first. */
+export function More({ title, children }: { title: string; children: ComponentChildren }) {
+  return <details class="more"><summary>{title}</summary><div class="more-body">{children}</div></details>;
+}
+
 export function Empty({ children }: { children: ComponentChildren }) {
   return <p class="empty">{children}</p>;
 }
 
 /** A notice inside a page. */
-export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warning'; children: ComponentChildren }) {
-  return <div class={`notice notice-${tone}`}><Icon name="info" size={19} /><div>{children}</div></div>;
+export function Notice({ tone = 'info', alert, children }: {
+  tone?: 'info' | 'warning';
+  /** It appears because an action failed, so it is read out and `revealError` finds it. */
+  alert?: boolean;
+  children: ComponentChildren;
+}) {
+  return <div class={`notice notice-${tone}`} role={alert ? 'alert' : undefined}><Icon name="info" size={19} /><div>{children}</div></div>;
 }
 
 // --- Questions and short messages, called from anywhere -------------------------------------------------

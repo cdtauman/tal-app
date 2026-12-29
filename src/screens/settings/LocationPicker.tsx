@@ -9,8 +9,8 @@ import { fill, texts } from '../../i18n/index.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { locationStrings } from '../../i18n/strings/location.ts';
 import { Icon } from '../../ui/icons.tsx';
-import { Button, Empty, Field, Notice, Page, Row, Section, Select, Sheet } from '../../ui/kit.tsx';
-import { coordinatesText, Fold, sunLine } from './parts.tsx';
+import { Button, Empty, Field, Notice, Page, revealError, Row, Section, Select, Sheet } from '../../ui/kit.tsx';
+import { Fold, sunLine } from './parts.tsx';
 
 interface Props {
   /** Null when no place was chosen yet, on the first run. */
@@ -56,6 +56,7 @@ export function LocationPicker({ value, recent, onPick, onClose }: Props) {
       pick({ name: cityName(near.city, lang), lat: round(lat), lon: round(lon), tz: near.city.tz });
     } catch {
       setGps('failed');
+      revealError();
     }
   };
 
@@ -90,12 +91,12 @@ export function LocationPicker({ value, recent, onPick, onClose }: Props) {
             </Button>
             <Button icon="pencil" onClick={() => setManual(true)}>{t.manual}</Button>
           </div>
-          {gps === 'failed' && <Notice tone="warning">{t.gpsFailed}</Notice>}
+          {gps === 'failed' && <Notice tone="warning" alert>{t.gpsFailed}</Notice>}
           {recent.length > 0 && (
             <Section title={t.recent}>
               <div class="rows">
                 {recent.map((l) => (
-                  <Row key={`${l.name}|${l.lat}|${l.lon}`} title={l.name} value={coordinatesText(l)} onClick={() => pick(l)} />
+                  <Row key={`${l.name}|${l.lat}|${l.lon}`} title={l.name} onClick={() => pick(l)} />
                 ))}
               </div>
             </Section>
@@ -150,6 +151,7 @@ function ManualPlace({ onClose, onDone }: { onClose: () => void; onDone: (l: Geo
     e.preventDefault();
     setChecked(true);
     if (place?.name) onDone(place);
+    else revealError();
   };
   return (
     <Page title={t.manualTitle} onBack={onClose}>

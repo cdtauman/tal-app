@@ -58,10 +58,12 @@ function Checks({ day }: { day: number }) {
   );
 }
 
-export function DaySheet({ day, bands, early, open, onClose }: {
+export function DaySheet({ day, bands, early, onEarly, open, onClose }: {
   day: number; bands: readonly Band[];
   /** A hefsek before the customary day was confirmed on this visit. */
   early: boolean;
+  /** Asks for that confirmation. */
+  onEarly: () => void;
   open: (o: Opened) => void;
   onClose: () => void;
 }) {
@@ -91,10 +93,19 @@ export function DaySheet({ day, bands, early, open, onClose }: {
           {check === 'ok' ? t.recordHefsek : t.recordEarlyHefsek}
         </Button>
       )
-      : <p class="hint">{fill(t.tooEarlyHefsek, { date: shownDate(early ? next.earliestWithOverride : next.earliestDay) })}</p>;
+      : (
+        <div>
+          <p class="hint">{fill(t.tooEarlyHefsek, { date: shownDate(early ? next.earliestWithOverride : next.earliestDay) })}</p>
+          {check === 'needsOverride' && <button type="button" class="link" onClick={onEarly}>{t.earlyLink}</button>}
+        </div>
+      );
   } else if (next.afterSunsetOf === null || day >= next.afterSunsetOf) {
     main = <Button kind="primary" icon="plus" onClick={() => open({ type: 'newSighting', day })}>{t.recordSighting}</Button>;
   } else main = <p class="hint">{fill(t.tooEarlySighting, { date: shownDate(next.afterSunsetOf) })}</p>;
+
+  // On the night of the immersion, and on a night it was moved from: why it was moved.
+  const { immersion } = result;
+  const moved = immersion?.postponed.filter((p) => day === immersion.eveningDay || day === p.eveningDay) ?? [];
 
   const empty = sightings.length + onot.length + notes.length + observations.length === 0 && !withHefsek && clean === null && facts.length === 0;
   return (
@@ -103,6 +114,9 @@ export function DaySheet({ day, bands, early, open, onClose }: {
         <p class="day-hebrew">{hebrewOfDay(day)}</p>
         <SunLine date={date} location={activeLocation(data)} />
         {facts.length > 0 && <p>{facts.join(', ')}</p>}
+        {moved.map((p) => (
+          <p key={p.eveningDay}>{fill(p.reason === 'expectedOnah' ? t.postponedOnah : t.postponedFast, { date: shownDate(p.eveningDay) })}</p>
+        ))}
         {clean !== null && <p>{fill(t.cleanDay, { n: clean })}</p>}
       </div>
       {main}
@@ -144,8 +158,8 @@ export function DaySheet({ day, bands, early, open, onClose }: {
       {empty && <p class="hint">{t.nothing}</p>}
       <div class="button-row">
         <Button icon="plus" onClick={() => open({ type: 'note', day })}>{t.addNote}</Button>
-        <Button icon="plus" onClick={() => open({ type: 'observation', day })}>{t.addObservation}</Button>
         <Button icon="plus" onClick={() => open({ type: 'custom', day })}>{t.addCustom}</Button>
+        <Button icon="plus" onClick={() => open({ type: 'observation', day })}>{t.addObservation}</Button>
       </div>
     </Sheet>
   );

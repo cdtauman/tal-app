@@ -7,10 +7,10 @@ import { fill, LANGUAGES, texts } from '../../i18n/index.ts';
 import { reminderStrings, reminderTexts } from '../../i18n/strings/reminders.ts';
 import { planReminders, reminderLanguage, remindersOn } from '../../logic/reminders.ts';
 import type { PermissionState } from '../../platform/platform.ts';
-import { Button, Empty, Notice, Page, Section, Select, toast, Toggle } from '../../ui/kit.tsx';
-import { ReminderPreparation } from './ReminderPreparation.tsx';
-import { ReminderTimes } from './ReminderTimes.tsx';
-import { ReminderWords } from './ReminderWords.tsx';
+import { Button, Empty, Notice, Page, Row, Section, Select, toast, Toggle } from '../../ui/kit.tsx';
+import { ReminderPreparationPage } from './ReminderPreparation.tsx';
+import { ReminderTimesPage } from './ReminderTimes.tsx';
+import { ReminderWordsPage } from './ReminderWords.tsx';
 
 /** Whether the phone lets the app show notifications, checked again whenever she comes back from its settings. */
 function usePermission(): { state: PermissionState | null; ask: () => Promise<void> } {
@@ -34,6 +34,8 @@ export function RemindersPage({ onBack }: { onBack: () => void }) {
   const t = texts(reminderStrings);
   const permission = usePermission();
   const on = remindersOn(r);
+  const [open, setOpen] = useState<'preparation' | 'times' | 'words' | null>(null);
+  const close = (): void => setOpen(null);
 
   const set = (change: Partial<ReminderSettings>): void => {
     const first = on === 0 && remindersOn({ ...r, ...change }) > 0;
@@ -81,9 +83,11 @@ export function RemindersPage({ onBack }: { onBack: () => void }) {
         {store.settings.manualMode && (r.onot || r.ovulation) && <Notice>{t.manualNote}</Notice>}
         <p class="hint">{t.channel}</p>
       </Section>
-      <ReminderPreparation r={r} set={set} />
-      <ReminderTimes r={r} set={set} />
-      <ReminderWords r={r} set={set} lang={reminderLanguage(store.data)} />
+      <div class="rows">
+        <Row title={t.preparation} value={r.preparation.on ? r.preparation.name.trim() || t.on : t.off} onClick={() => setOpen('preparation')} />
+        <Row title={t.times} onClick={() => setOpen('times')} />
+        <Row title={t.discreet} value={r.discreet ? t.on : t.off} onClick={() => setOpen('words')} />
+      </div>
       <Select<Lang | 'same'>
         label={t.language} value={r.language ?? 'same'} onChange={(v) => set({ language: v === 'same' ? null : v })}
         options={[{ value: 'same', label: t.sameLanguage }, ...LANGUAGES.map((l) => ({ value: l.code, label: l.name }))]}
@@ -93,11 +97,14 @@ export function RemindersPage({ onBack }: { onBack: () => void }) {
         <Button icon="bell" disabled={permission.state !== 'granted'} onClick={() => void test()}>{t.test}</Button>
         {permission.state !== 'granted' && <p class="hint">{t.testNeeds}</p>}
       </div>
+      {open === 'preparation' && <ReminderPreparationPage r={r} set={set} onBack={close} />}
+      {open === 'times' && <ReminderTimesPage r={r} set={set} onBack={close} />}
+      {open === 'words' && <ReminderWordsPage r={r} set={set} lang={reminderLanguage(store.data)} onBack={close} />}
     </Page>
   );
 }
 
-const SHOWN_AT_FIRST = 6;
+const SHOWN_AT_FIRST = 3;
 
 function NextReminders({ on }: { on: boolean }) {
   const store = useStore();

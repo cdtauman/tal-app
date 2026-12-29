@@ -48,14 +48,13 @@ export function Directory() {
   const found = resources.filter((r) => matches(r, t[categoryOf(r)], search));
   const groups = CATEGORIES
     .map((category) => ({ category, entries: found.filter((r) => categoryOf(r) === category) }))
-    .filter((g) => !searching || g.entries.length > 0);
+    .filter((g) => g.entries.length > 0);
   return (
     <>
       <h2>{t.directoryTitle}</h2>
-      <p class="hint">{t.directoryHint}</p>
       {resources.length === 0 && <Empty>{t.directoryEmpty}</Empty>}
       <div class="button-row"><Button kind="primary" icon="plus" onClick={() => setEditing({ category: 'other' })}>{t.addEntry}</Button></div>
-      {(resources.length > 0 || searching) && (
+      {resources.length > 0 && (
         <Field label={t.search} hint={t.searchHint} type="search" value={search} onInput={(e) => setSearch(e.currentTarget.value)} />
       )}
       <p role="status" class={searching ? '' : 'visually-hidden'}>
@@ -68,14 +67,7 @@ export function Directory() {
               key={category} title={t[category]} count={String(entries.length)} countLabel={plural(t.entries, entries.length)}
               open={searching || shown === category}
             >
-              {entries.length === 0 ? (
-                <div class="group-empty">
-                  <Empty>{t.categoryEmpty}</Empty>
-                  <Button icon="plus" onClick={() => setEditing({ category })}>{t.addEntry}</Button>
-                </div>
-              ) : (
-                <ul>{entries.map((entry) => <Entry key={entry.id} entry={entry} onEdit={() => setEditing({ entry, category })} />)}</ul>
-              )}
+              <ul>{entries.map((entry) => <Entry key={entry.id} entry={entry} onEdit={() => setEditing({ entry, category })} />)}</ul>
             </Group>
           ))}
         </div>

@@ -3,7 +3,7 @@ import { DEFAULT_REMINDER_TIMES, type ReminderSettings, type ReminderSlot, type 
 import { plural, texts } from '../../i18n/index.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { reminderStrings } from '../../i18n/strings/reminders.ts';
-import { Button, Field, Row, Section, Segmented, Select, Sheet, toast } from '../../ui/kit.tsx';
+import { Button, Field, Page, Row, Segmented, Select, Sheet, toast } from '../../ui/kit.tsx';
 
 type Text = keyof (typeof reminderStrings)['he'];
 
@@ -20,13 +20,20 @@ const SLOTS: readonly { slot: ReminderSlot; name: Text; day: 'sameDay' | 'evenin
 
 const HOURS = [1, 2, 3, 4, 5, 6] as const;
 
-export function ReminderTimes({ r, set }: { r: ReminderSettings; set: (change: Partial<ReminderSettings>) => void }) {
+export interface ReminderPageProps {
+  r: ReminderSettings;
+  set: (change: Partial<ReminderSettings>) => void;
+  onBack: () => void;
+}
+
+export function ReminderTimesPage({ r, set, onBack }: ReminderPageProps) {
   const t = texts(reminderStrings);
   const [open, setOpen] = useState<ReminderSlot | null>(null);
   const editing = SLOTS.find((s) => s.slot === open);
   const inWords = (time: ReminderTime): string => (time.mode === 'clock' ? time.time : plural(t.beforeSunset, time.hours));
   return (
-    <Section title={t.times} hint={t.timesHint}>
+    <Page title={t.times} onBack={onBack}>
+      <p class="hint">{t.timesHint}</p>
       <div class="rows">
         {SLOTS.map(({ slot, name, day }) => (
           <Row key={slot} title={t[name]} value={`${t[day]}, ${inWords(r.times[slot])}`} onClick={() => setOpen(slot)} />
@@ -50,7 +57,7 @@ export function ReminderTimes({ r, set }: { r: ReminderSettings; set: (change: P
           }}
         />
       )}
-    </Section>
+    </Page>
   );
 }
 

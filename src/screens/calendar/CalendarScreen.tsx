@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'preact/hooks';
-import { isoFromDay, type EngineResult } from '../../../engine/src/index.ts';
+import { isoFromDay, localMoment } from '../../../engine/src/index.ts';
+import type { AppData } from '../../core/model.ts';
 import { useStore } from '../../core/store.ts';
-import { civilMonthText, hebrewMonthName, hebrewNumeral } from '../../i18n/dates.ts';
+import { civilDateNoYear, civilMonthText, hebrewMonthName, hebrewNumeral, hebrewOfDay, momentBrief } from '../../i18n/dates.ts';
 import { currentLang, fill, texts } from '../../i18n/index.ts';
+import { appStrings } from '../../i18n/strings/app.ts';
 import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
-import { allBands, allPassed, coveredMonths, monthOfDay, monthRange, shiftMonth, todayHere, type MonthRef } from '../../logic/calendar.ts';
+import { activeLocation, allBands, allPassed, coveredMonths, headline, monthOfDay, monthRange, shiftMonth, todayHere, type MonthRef } from '../../logic/calendar.ts';
 import { kindName } from '../../logic/explain.ts';
-import { KindMark, OnahCard } from '../../ui/OnahCard.tsx';
-import { Button, confirmAction, Empty, IconButton, Notice, Section, toast } from '../../ui/kit.tsx';
+import { KindMark, OnahCard, onahTitle } from '../../ui/OnahCard.tsx';
+import { Button, confirmAction, Empty, IconButton, More, Notice, Section, toast } from '../../ui/kit.tsx';
 import { goTo } from '../../ui/nav.ts';
+import { LockButton, TestingBar } from '../../ui/TopBar.tsx';
 import { PrintPage } from '../contact/FilePages.tsx';
 import { MessagePage } from '../contact/MessagePage.tsx';
 import { NoteEditor } from '../vestot/NoteEditor.tsx';
@@ -39,42 +42,40 @@ function monthTitle(ref: MonthRef): string {
   return `${hebrewMonthName(ref.year, ref.month)} ${year}`;
 }
 
-/** What to do next, in one or two sentences. */
-function Status({ result, today, early, onEarly }: { result: EngineResult; today: number; early: boolean; onEarly: () => void }) {
+/** The one message that matters today. Tapping it opens the day it speaks of, where the details are. */
+function Status({ data, early, openDay }: { data: AppData; early: boolean; openDay: (day: number) => void }) {
+  const { result } = useStore();
   const t = texts(calendarStrings);
-  const { next, immersion } = result;
-  if (next.action === 'hefsek') {
-    return (
-      <div class="status">
-        <p class="status-main">
-          {fill(early ? t.earlyArmed : t.canHefsek, { date: shownDate(early ? next.earliestWithOverride : next.earliestDay) })}
-        </p>
-        {!early && next.earliestWithOverride < next.earliestDay && <button type="button" class="link" onClick={onEarly}>{t.earlyLink}</button>}
-      </div>
-    );
-  }
-  if (next.afterSunsetOf === null) return <div class="status"><p class="status-main">{t.welcome}</p></div>;
-  const later = fill(t.nextSighting, { date: shownDate(next.afterSunsetOf) });
-  if (!immersion) return <div class="status"><p class="status-main">{later}</p></div>;
-  const ahead = immersion.eveningDay >= today;
+  const h = headline(result, localMoment(Date.now(), activeLocation(data).tz), early);
+  // The day is near, so the year is left out.
+  const shownDate = (day: number): string => (data.settings.calendar === 'hebrew' ? hebrewOfDay(day, undefined, false) : civilDateNoYear(day));
+  const text = ((): string => {
+    switch (h.type) {
+      case 'welcome': return t.welcome;
+      case 'hefsek': return fill(early ? t.earlyArmed : t.canHefsek, { date: shownDate(h.from) });
+      case 'immersion': return fill(t.immersionIs, { date: shownDate(h.day) });
+      case 'immersionPassed': return fill(t.immersionPassed, { date: shownDate(h.day) });
+      case 'nextSighting': return fill(t.nextSighting, { date: shownDate(h.day) });
+      case 'onahToday': return fill(t.onahToday, { onot: names(h.onot) });
+      case 'nextOnah': return fill(t.nextOnah, { onot: names(h.onot), when: momentBrief(h.onot[0]!.from) });
+    }
+  })();
+  if (h.type === 'welcome') return <p class="status">{text}</p>;
   return (
-    <div class="status">
-      <p class="status-main">{fill(ahead ? t.immersionIs : t.immersionPassed, { date: shownDate(immersion.eveningDay) })}</p>
-      {ahead && immersion.postponed.map((p) => (
-        <p key={p.eveningDay}>{fill(p.reason === 'expectedOnah' ? t.postponedOnah : t.postponedFast, { date: shownDate(p.eveningDay) })}</p>
-      ))}
-      <p>{later}</p>
-    </div>
+    <button type="button" class="status" onClick={() => openDay(h.day)}>
+      <span>{text}</span>
+    </button>
   );
 }
+
+const names = (onot: Parameters<typeof onahTitle>[0][]): string => [...new Set(onot.map(onahTitle))].join(', ');
 
 function Legend() {
   const t = texts(calendarStrings);
   const c = texts(common);
   return (
-    <details class="legend">
-      <summary>{t.legend}</summary>
-      <ul>
+    <More title={t.legend}>
+      <ul class="legend">
         <li><span class="swatch wash-niddah" />{c.niddah}</li>
         <li><span class="swatch wash-clean" />{c.clean}</li>
         {(['interval', 'onahBeinonit', 'dayOfMonth', 'fixed'] as const).map((k) => <li key={k}><KindMark kind={k} />{kindName(k)}</li>)}
@@ -84,7 +85,7 @@ function Legend() {
         <li><span class="mark k-note" aria-hidden="true">?</span>{t.addObservation}</li>
       </ul>
       <p class="legend-sky"><span class="swatch swatch-sky" />{t.legendSky}</p>
-    </details>
+    </More>
   );
 }
 
@@ -148,14 +149,21 @@ export function CalendarScreen() {
   const cycleOf = (id: string) => data.cycles.find((c) => c.id === id);
   // The permission for an early hefsek ends once there is no hefsek to record.
   if (early && result.next.action !== 'hefsek') setEarly(false);
+  const canGoEarly = !error && !early && result.next.action === 'hefsek' && result.next.earliestWithOverride < result.next.earliestDay;
   const upcoming = result.expected.filter((o) => o.to.day >= today).slice(0, 4);
   const thisMonth = monthRange(month).first <= today && today <= monthRange(month).last;
 
   return (
     <div class="calendar">
-      {error
-        ? <Notice tone="warning">{error.type === 'order' ? t.engineOrder : error.type === 'noSunTimes' ? t.engineSun : t.engineOther}</Notice>
-        : <Status result={result} today={today} early={early} onEarly={() => void armEarly()} />}
+      <header class="calendar-top">
+        <h1 class="visually-hidden">{texts(appStrings).tabCalendar}</h1>
+        {error
+          ? <p class="status">{error.type === 'order' ? t.engineOrder : error.type === 'noSunTimes' ? t.engineSun : t.engineOther}</p>
+          : <Status data={data} early={early} openDay={(day) => { showDay(day); setOpened({ type: 'day', day }); }} />}
+        <LockButton />
+        <IconButton icon="more" label={t.menu} onClick={() => setOpened({ type: 'menu' })} />
+      </header>
+      <TestingBar />
       {settings.manualMode && (
         <div class="manual-bar">
           <strong>{t.manualOn}</strong>
@@ -169,7 +177,6 @@ export function CalendarScreen() {
           <p>{coveredMonths(month).map(monthTitle).join(' / ')}</p>
         </div>
         <button type="button" class="icon-button turn-on" aria-label={t.nextMonth} onClick={() => turn(1)}><Chevron /></button>
-        <IconButton icon="more" label={t.menu} onClick={() => setOpened({ type: 'menu' })} />
       </div>
       <MonthGrid month={month} today={today} cursor={cursor} data={data} result={result} bands={bands} onOpen={openDay} onMove={move} />
       <div class="content">
@@ -187,7 +194,7 @@ export function CalendarScreen() {
       </div>
 
       {opened?.type === 'day' && (
-        <DaySheet day={opened.day} bands={bands} early={early} open={setOpened} onClose={close} />
+        <DaySheet day={opened.day} bands={bands} early={early} onEarly={() => void armEarly()} open={setOpened} onClose={close} />
       )}
       {opened?.type === 'newSighting' && <SightingForm day={opened.day} onClose={() => setOpened({ type: 'day', day: opened.day })} onSaved={close} />}
       {opened?.type === 'editSighting' && cycleOf(opened.id) && <SightingForm cycle={cycleOf(opened.id)!} day={cursor} onClose={close} onSaved={close} />}
@@ -201,7 +208,7 @@ export function CalendarScreen() {
       {opened?.type === 'custom' && <CustomOnahEditor date={isoFromDay(opened.day)} onClose={close} />}
       {opened?.type === 'menu' && (
         <ActionsMenu
-          onClose={close}
+          onClose={close} {...(canGoEarly ? { onEarly: () => void armEarly() } : {})}
           onChoose={(target) => setOpened(target === 'note' || target === 'custom' ? { type: target, day: cursor } : { type: target })}
         />
       )}

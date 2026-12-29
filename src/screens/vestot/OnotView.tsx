@@ -35,10 +35,7 @@ function KindSection({ kind, onot, open }: { kind: OnahKind; onot: readonly Expe
       {onot.length === 0 ? <Empty>{t.none}</Empty> : (
         <div class="rows">
           {onot.map((o) => (
-            <div key={`${o.orZarua}${o.first}${open}`} class={o.to.day < today ? 'is-past' : ''}>
-              {o.to.day < today && <span class="past-label">{t.passed}</span>}
-              <OnahCard onah={o} open={open} />
-            </div>
+            <OnahCard key={`${o.orZarua}${o.first}${open}`} onah={o} open={open} passed={o.to.day < today} />
           ))}
         </div>
       )}

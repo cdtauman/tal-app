@@ -4,7 +4,7 @@ import { compute, dayFromIso, isoFromDay, minhagById } from '../engine/src/index
 import { BLOCKING, historyProblems } from '../src/core/history.ts';
 import { emptyData, toEvents, type AppData } from '../src/core/model.ts';
 import {
-  allBands, allPassed, bandsOnDay, cleanDayNumber, coveredMonths, dayInfo, holidayPlace, isFuture, monthOfDay, monthRange, monthWeeks,
+  allBands, allPassed, bandsOnDay, cleanDayNumber, coveredMonths, dayInfo, headline, holidayPlace, isFuture, monthOfDay, monthRange, monthWeeks,
   shiftMonth, weekBands,
 } from '../src/logic/calendar.ts';
 import { sightingDateText } from '../src/logic/explain.ts';
@@ -121,4 +121,36 @@ test('an explanation names a sighting by the date that was written, and says whe
   assert.equal(sightingDateText(cycles[1]!, 'he'), '3 בספטמבר 2026 (כ״א באלול)');
   assert.equal(sightingDateText(cycles[2]!, 'he'), '28 בספטמבר 2026 בערב (י״ח בתשרי)');
   assert.equal(sightingDateText(cycles[2]!, 'en').startsWith('28 September 2026 in the evening ('), true);
+});
+
+test('the top of the calendar says one thing: what can be recorded, then the immersion, then the onah that is now or next', () => {
+  const data = sample();
+  const at = (cycles: AppData['cycles'], date: string, minutes = 600) =>
+    headline(compute(toEvents(cycles), data.settings.rules), { day: dayFromIso(date), minutes });
+  assert.deepEqual(at([], '2026-09-01'), { type: 'welcome' });
+
+  // Without a hefsek: the first day it may be recorded, and once that day has come, today.
+  const waiting = at(data.cycles, '2026-09-29');
+  assert.equal(waiting.type, 'hefsek');
+  if (waiting.type === 'hefsek') {
+    assert.equal(waiting.day, waiting.from);
+    const later = at(data.cycles, '2026-10-20');
+    assert.deepEqual(later, { type: 'hefsek', from: waiting.from, day: dayFromIso('2026-10-20') });
+  }
+
+  const recorded = data.cycles.slice(0, 2);
+  const result = compute(toEvents(recorded), data.settings.rules);
+  const evening = result.immersion!.eveningDay;
+  assert.deepEqual(at(recorded, '2026-09-09'), { type: 'immersion', day: evening });
+  assert.deepEqual(at(recorded, isoFromDay(evening), 1439), { type: 'immersion', day: evening });
+
+  const minute = (m: { day: number; minutes: number }) => m.day * 1440 + m.minutes;
+  const after = [...result.expected].filter((o) => o.from.day > evening + 1).sort((a, b) => minute(a.from) - minute(b.from));
+  const first = after[0]!;
+  const next = headline(result, { day: evening + 1, minutes: 0 });
+  assert.ok(next.type === 'nextOnah' || next.type === 'onahToday');
+  const during = headline(result, first.from);
+  assert.ok(during.type === 'onahToday' && during.onot.includes(first));
+  const last = Math.max(...result.expected.map((o) => o.to.day));
+  assert.deepEqual(headline(result, { day: last + 1, minutes: 0 }), { type: 'immersionPassed', day: evening });
 });

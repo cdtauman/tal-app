@@ -1,0 +1,65 @@
+/** All the sightings, newest first. */
+import { useState } from 'preact/hooks';
+import { dayFromIso, onahDay, onahOfTime, onahPart } from '../../../engine/src/index.ts';
+import type { StoredCycle } from '../../core/model.ts';
+import { useStore } from '../../core/store.ts';
+import { civilDateText, hebrewOfDay, isoText, weekdayText } from '../../i18n/dates.ts';
+import { fill, plural, texts } from '../../i18n/index.ts';
+import { vestotStrings } from '../../i18n/strings/vestot.ts';
+import { partName } from '../../logic/explain.ts';
+import { Icon } from '../../ui/icons.tsx';
+import { Button, Empty } from '../../ui/kit.tsx';
+import { goTo } from '../../ui/nav.ts';
+import { SightingForm } from '../calendar/SightingForm.tsx';
+
+function CycleRow({ cycle, interval, onEdit }: { cycle: StoredCycle; interval: number | undefined; onEdit: () => void }) {
+  const t = texts(vestotStrings);
+  const civil = dayFromIso(cycle.date);
+  const onah = onahOfTime(civil, cycle.time, cycle.location);
+  return (
+    <li class="cycle">
+      <button type="button" onClick={onEdit}>
+        <span class="cycle-dates">
+          <strong>{weekdayText(civil)}, {civilDateText(civil)}</strong>
+          <span class="cycle-hebrew">{hebrewOfDay(onahDay(onah))}</span>
+          <span class="row-value">{cycle.time}, {partName(onahPart(onah))}, {cycle.location.name}</span>
+          <span class="row-value">{cycle.hefsek ? fill(t.hefsekOn, { date: isoText(cycle.hefsek.date) }) : t.noHefsek}</span>
+          {cycle.note && <span class="cycle-note">{cycle.note}</span>}
+        </span>
+        <span class="cycle-interval">
+          {interval === undefined ? <span class="row-value">{t.noInterval}</span> : (
+            <><span class="cycle-days">{interval}</span><span class="row-value">{t.intervalLabel}</span></>
+          )}
+        </span>
+        <Icon name="pencil" size={18} />
+        <span class="visually-hidden">{t.editHint}</span>
+      </button>
+    </li>
+  );
+}
+
+export function HistoryView() {
+  const store = useStore();
+  const t = texts(vestotStrings);
+  const [editing, setEditing] = useState<string | null>(null);
+  const { cycles } = store.data;
+  if (cycles.length === 0) {
+    return <><Empty>{t.historyEmpty}</Empty><Button kind="primary" onClick={() => goTo('calendar')}>{t.toCalendar}</Button></>;
+  }
+  const intervals = new Map(store.result.cycles.map((c) => [c.sighting.id, c.intervalDays]));
+  const edited = cycles.find((c) => c.id === editing);
+  return (
+    <>
+      <p class="hint">{plural(t.count, cycles.length)}</p>
+      <ol class="rows">
+        {[...cycles].reverse().flatMap((c) => [
+          <CycleRow key={c.id} cycle={c} interval={intervals.get(c.id)} onEdit={() => setEditing(c.id)} />,
+          ...(c.birth ? [<li key={`${c.id}-birth`} class="birth-line"><span>{t.birthLine}</span></li>] : []),
+        ])}
+      </ol>
+      {edited && (
+        <SightingForm cycle={edited} day={dayFromIso(edited.date)} onClose={() => setEditing(null)} onSaved={() => setEditing(null)} />
+      )}
+    </>
+  );
+}

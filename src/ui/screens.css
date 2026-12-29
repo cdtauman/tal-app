@@ -1,0 +1,10 @@
+@import '../screens/calendar/calendar.css';
+@import '../screens/vestot/vestot.css';
+@import '../screens/contact/contact.css';
+@import '../screens/resources/resources.css';
+@import '../screens/settings/settings.css';
+@import '../screens/setup/setup.css';
+
+.gate { min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 1rem; padding: 2rem; text-align: center; }
+.gate > .icon { color: var(--deep); }
+.gate form { display: grid; gap: 0.8rem; width: min(18rem, 100%); text-align: start; }

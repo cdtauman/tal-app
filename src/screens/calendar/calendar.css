@@ -24,7 +24,9 @@
 }
 .day + .day { border-inline-start: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
 .day:focus-visible { outline-offset: -3px; }
-.day-numbers { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.15rem; }
+.day-numbers { display: flex; justify-content: space-between; align-items: baseline; gap: 0.05rem; }
+/* Large text on a small screen: the second date goes under the first. */
+@container (max-width: 20rem) { .day-numbers { flex-wrap: wrap; } }
 .day-main { font-family: var(--display); font-size: 1.2rem; font-weight: 700; min-width: 1.55em; line-height: 1.55em; text-align: center; margin-inline-start: -0.1em; }
 .day-second { font-size: 0.72rem; color: var(--muted); }
 .is-rest .day-main { color: var(--deep); }

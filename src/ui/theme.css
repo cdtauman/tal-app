@@ -199,7 +199,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--deep); width: 
   background: var(--k, var(--muted)); color: var(--on-k); font-weight: 700; font-size: 0.85em; line-height: 1; flex: none;
 }
 .mark-orZarua {
-  background: repeating-linear-gradient(135deg, var(--k-orZarua) 0 4px, color-mix(in srgb, var(--k-orZarua) 72%, var(--surface)) 4px 6px);
+  background: repeating-linear-gradient(135deg, var(--k-orZarua) 0 4px, color-mix(in srgb, var(--k-orZarua) 72%, var(--ink)) 4px 6px);
 }
 .k-interval { --k: var(--k-interval); }
 .k-onahBeinonit { --k: var(--k-onahBeinonit); }

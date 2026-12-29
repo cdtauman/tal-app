@@ -1,0 +1,64 @@
+# Builds a test APK. Started by hand only; nothing is released or published.
+name: Test APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: App tests
+        run: node --test "tests/*.test.ts"
+
+      - name: Web build
+        run: npm run build
+
+      - run: npx cap sync android
+
+      # One test signature for all builds, so that a new build installs over the old one and keeps its data.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore
+
+      # sdkDownload=false: the build stops rather than fetch an SDK part whose terms nobody has accepted.
+      - name: APK
+        working-directory: android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          bash ./gradlew assembleDebug --no-daemon --stacktrace -Pandroid.builder.sdkDownload=false
+
+      - name: The app must not be able to reach the internet
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt2" dump permissions "$apk" | tee permissions.txt
+          ! grep -qE "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)" permissions.txt
+          "$tools/apksigner" verify --print-certs "$apk" | head -2
+          sha256sum "$apk"
+          mv "$apk" tal-test.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tal-test-apk
+          path: tal-test.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,141 @@
+import { useState } from 'preact/hooks';
+import { isoFromDay, localMoment } from '../../../engine/src/index.ts';
+import type { AppData } from '../../core/model.ts';
+import { NotABackupError, useStore } from '../../core/store.ts';
+import { civilDateShort, isoText } from '../../i18n/dates.ts';
+import { texts } from '../../i18n/index.ts';
+import { settingsStrings } from '../../i18n/strings/settings.ts';
+import { Button, confirmAction, Field, Notice, Page, Section, toast } from '../../ui/kit.tsx';
+import { SecretForm } from './SecretForm.tsx';
+
+export function BackupPage({ onBack }: { onBack: () => void }) {
+  const store = useStore();
+  const t = texts(settingsStrings);
+  const [failed, setFailed] = useState(false);
+
+  const make = async (passphrase: string): Promise<void> => {
+    setFailed(false);
+    const text = await store.exportBackup(passphrase);
+    const today = isoFromDay(localMoment(Date.now(), store.settings.location.tz).day);
+    try {
+      await store.platform.shareFile(`tal-backup-${today}.json`, 'application/json', text);
+      toast(t.exported);
+    } catch {
+      // The share sheet was closed, or the file could not be written.
+      setFailed(true);
+    }
+  };
+  return (
+    <Page title={t.backup} onBack={onBack}>
+      <Section title={t.exportTitle} hint={t.exportHint}>
+        <SecretForm kind="passphrase" submit={t.exportButton} onSubmit={make} />
+        {failed && <Notice tone="warning">{t.exportCancelled}</Notice>}
+      </Section>
+      <Section title={t.restoreTitle} hint={t.restoreHint}>
+        <RestoreBackup askFirst onRestored={onBack} />
+      </Section>
+    </Page>
+  );
+}
+
+interface Opened {
+  data: AppData;
+  createdAt: string;
+}
+
+/** Choosing a file, opening it with its password, and a look at what it holds before anything is replaced. */
+export function RestoreBackup({ askFirst, onRestored }: { askFirst: boolean; onRestored: () => void }) {
+  const store = useStore();
+  const t = texts(settingsStrings);
+  const [file, setFile] = useState<string | null>(null);
+  const [passphrase, setPassphrase] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [opened, setOpened] = useState<Opened | null>(null);
+
+  const choose = async (): Promise<void> => {
+    setError('');
+    try {
+      const text = await store.platform.pickTextFile('.json,application/json');
+      if (text === null) return;
+      setFile(text);
+      setOpened(null);
+      setPassphrase('');
+    } catch {
+      setError(t.notBackup);
+    }
+  };
+  const open = async (e: Event): Promise<void> => {
+    e.preventDefault();
+    if (file === null) return;
+    setBusy(true);
+    setError('');
+    try {
+      const data = await store.readBackup(file, passphrase);
+      const known: boolean = data.version === 1 && Array.isArray(data.cycles) && typeof data.settings === 'object';
+      if (known) setOpened({ data, createdAt: (JSON.parse(file) as { createdAt: string }).createdAt });
+      else setError(t.otherVersion);
+    } catch (x) {
+      if (x instanceof NotABackupError) setFile(null);
+      setError(x instanceof NotABackupError ? t.notBackup : t.wrongPassphrase);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const restore = async (): Promise<void> => {
+    if (!opened) return;
+    const sure = !askFirst || await confirmAction({
+      title: t.restoreConfirmTitle, body: <p>{t.restoreConfirmBody}</p>, confirm: t.restoreButton, danger: true,
+    });
+    if (!sure) return;
+    store.applyBackup({ ...opened.data, welcomed: true });
+    toast(texts(settingsStrings).restored);
+    onRestored();
+  };
+
+  return (
+    <div class="stack">
+      <Button onClick={() => void choose()}>{t.chooseFile}</Button>
+      {error && <Notice tone="warning">{error}</Notice>}
+      {file !== null && !opened && (
+        <form class="form" onSubmit={(e) => void open(e)}>
+          <Field
+            label={t.passphrase} hint={t.fileChosen} type="password" autocomplete="off" dir="ltr" value={passphrase}
+            onInput={(e) => setPassphrase(e.currentTarget.value)}
+          />
+          <Button kind="primary" type="submit" disabled={busy || passphrase === ''}>{busy ? t.working : t.openFile}</Button>
+        </form>
+      )}
+      {opened && (
+        <>
+          <BackupPreview {...opened} />
+          <Button kind="primary" onClick={() => void restore()}>{t.restoreButton}</Button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BackupPreview({ data, createdAt }: Opened) {
+  const { tz } = useStore().settings.location;
+  const t = texts(settingsStrings);
+  const first = data.cycles[0];
+  const last = data.cycles[data.cycles.length - 1];
+  const created = Date.parse(createdAt);
+  return (
+    <div class="card">
+      <h3>{t.previewTitle}</h3>
+      <dl class="facts">
+        {!Number.isNaN(created) && (
+          <div><dt>{t.previewCreated}</dt><dd>{civilDateShort(localMoment(created, tz).day)}</dd></div>
+        )}
+        <div><dt>{t.previewSightings}</dt><dd>{data.cycles.length}</dd></div>
+        <div>
+          <dt>{t.previewRange}</dt>
+          <dd>{first && last ? `${isoText(first.date)} – ${isoText(last.date)}` : t.previewNothing}</dd>
+        </div>
+        <div><dt>{t.previewNotes}</dt><dd>{data.notes?.length ?? 0}</dd></div>
+      </dl>
+    </div>
+  );
+}

@@ -1,0 +1,53 @@
+.fold > .row > .icon-chevron { transform: rotate(90deg); }
+.fold.is-open > .row > .icon-chevron { transform: rotate(-90deg); }
+.fold-body { display: flow-root; background: var(--ground); border-top: 1px solid var(--line); }
+.fold-body > * + .row { border-top: 1px solid var(--line); }
+.fold-body > .row { padding-inline-start: 1.8rem; }
+.fold-body > .choice, .fold-body > .notice { margin: 0.6rem 1rem; }
+
+.form { display: grid; gap: 1rem; }
+.button-row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.button-row .button { flex: 1 1 9rem; }
+.place-now { display: flex; align-items: center; gap: 0.7rem; }
+.place-now .icon { color: var(--deep); }
+.place-now p { display: grid; }
+
+.setting-inline { display: grid; gap: 0.5rem; padding: 0.7rem 1rem; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); padding: 0.9rem 1rem; display: grid; gap: 0.6rem; }
+.card h3 { overflow-wrap: anywhere; }
+.badge {
+  justify-self: start; padding: 0.1rem 0.6rem; border-radius: var(--r-s); font-size: 0.85rem; font-weight: 600;
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--danger);
+}
+.facts { display: grid; gap: 0.5rem; }
+.facts > div { display: grid; }
+.facts dt { color: var(--muted); font-size: 0.88rem; }
+.facts dd { overflow-wrap: anywhere; }
+
+.day-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(2.4rem, 1fr)); gap: 0.3rem; border: 0; }
+.day-picks legend { font-weight: 600; font-size: 0.93rem; padding-bottom: 0.4rem; }
+.day-picks label { position: relative; }
+.day-picks input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.day-picks span { display: grid; place-items: center; min-height: 2.9rem; border: 1.5px solid var(--line); border-radius: var(--r-s); background: var(--surface); }
+.day-picks input:checked + span { background: var(--deep); border-color: var(--deep); color: var(--on-deep); font-weight: 600; }
+.day-picks input:focus-visible + span { outline: 3px solid var(--deep); outline-offset: 2px; }
+
+.plan { display: grid; gap: 0.6rem; }
+.plan li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-s); padding: 0.6rem 0.9rem; display: grid; gap: 0.1rem; }
+.plan .when { color: var(--muted); font-size: 0.87rem; }
+
+.numbered { display: grid; gap: 0.7rem; }
+.numbered li { display: flex; gap: 0.6rem; }
+.numbered .num { font-weight: 700; color: var(--deep); min-width: 1.6rem; }
+.rule-list { display: grid; gap: 0.7rem; }
+.rule-list li { display: grid; padding-block-end: 0.6rem; border-bottom: 1px solid var(--line); }
+.stack { display: grid; gap: 0.6rem; }
+.fold-text { padding: 0.8rem 1rem; display: grid; gap: 0.8rem; }
+.sub { padding-inline-start: 1.2rem; }
+.row-danger { color: var(--danger); }
+.uncertain { display: grid; gap: 0.2rem; margin-top: 0.2rem; }
+.notice p + p { margin-top: 0.5rem; }
+.rule-list li:last-child { border-bottom: 0; padding-block-end: 0; }
+/* Long names, such as the Russian ones, move to a line of their own at large text sizes. */
+.setting-inline .segmented { flex-wrap: wrap; }
+.setting-inline .segmented label { flex-basis: auto; min-width: min-content; }

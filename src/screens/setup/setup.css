@@ -1,0 +1,9 @@
+.setup { min-height: 100dvh; display: flex; flex-direction: column; max-width: 40rem; margin-inline: auto; }
+.setup-head { padding: calc(1rem + env(safe-area-inset-top)) 1.1rem 0; display: grid; gap: 0.3rem; }
+.setup-head h1:focus { outline: none; }
+.setup-body { flex: 1; padding: 1rem 1.1rem; display: grid; gap: 1.1rem; align-content: start; }
+.setup-foot {
+  position: sticky; bottom: 0; display: flex; gap: 0.6rem; padding: 0.7rem 1.1rem calc(0.7rem + env(safe-area-inset-bottom));
+  background: var(--ground); border-top: 1px solid var(--line);
+}
+.setup-foot .button { flex: 1; }

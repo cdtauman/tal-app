@@ -58,20 +58,25 @@ function solarPosition(instant: number): { declination: number; equationOfTime: 
   return { declination, equationOfTime };
 }
 
-/** Instant of sunrise or sunset on a civil date, or null where the sun does not cross the horizon. */
-function sunInstant(day: number, lat: number, lon: number, event: 'rise' | 'set'): number | null {
-  const midnight = day * MS_PER_DAY;
-  let minutes = 720 - 4 * lon;
-  for (let i = 0; i < 4; i++) {
-    const { declination, equationOfTime } = solarPosition(midnight + minutes * MS_PER_MINUTE);
-    const cosHour =
-      Math.cos(rad * POLICY.sunZenithDegrees.value) / (Math.cos(rad * lat) * Math.cos(declination)) -
-      Math.tan(rad * lat) * Math.tan(declination);
-    if (cosHour > 1 || cosHour < -1) return null;
-    const hourAngle = Math.acos(cosHour) / rad;
-    minutes = 720 - 4 * (lon + (event === 'rise' ? hourAngle : -hourAngle)) - equationOfTime;
-  }
-  return midnight + minutes * MS_PER_MINUTE;
+/**
+ * Instant of sunrise or sunset around noon of a UTC date, or null where the sun does not cross the horizon.
+ * The position of the sun is taken once, at 12:00 UTC: this gives every observed boundary to the minute.
+ */
+function sunInstant(utcDay: number, lat: number, lon: number, event: 'rise' | 'set'): number | null {
+  const midnight = utcDay * MS_PER_DAY;
+  const { declination, equationOfTime } = solarPosition(midnight + MS_PER_DAY / 2);
+  const cosHour =
+    Math.cos(rad * POLICY.sunZenithDegrees.value) / (Math.cos(rad * lat) * Math.cos(declination)) -
+    Math.tan(rad * lat) * Math.tan(declination);
+  if (cosHour > 1 || cosHour < -1) return null;
+  const hourAngle = Math.acos(cosHour) / rad;
+  return midnight + (720 - 4 * (lon + (event === 'rise' ? hourAngle : -hourAngle)) - equationOfTime) * MS_PER_MINUTE;
+}
+
+/** The UTC date whose noon in this place falls on a civil date. It differs only beside the date line. */
+function utcDayOf(day: number, { lon, tz }: GeoLocation): number {
+  const noon = day * MS_PER_DAY + (720 - 4 * lon) * MS_PER_MINUTE;
+  return 2 * day - localMoment(noon, tz).day;
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -133,10 +138,10 @@ export function instantFromLocal(day: number, minutes: number, tz: string): numb
 const sunCache = new Map<string, LocalMoment | null>();
 
 function sunMoment(day: number, location: GeoLocation, event: 'rise' | 'set'): LocalMoment {
-  const key = `${event}|${day}|${location.lat}|${location.lon}|${location.tz}`;
+  const key = `${event}|${day}|${location.lat}|${location.lon}|${location.tz}|${POLICY.sunZenithDegrees.value}`;
   let found = sunCache.get(key);
   if (found === undefined) {
-    const instant = sunInstant(day, location.lat, location.lon, event);
+    const instant = sunInstant(utcDayOf(day, location), location.lat, location.lon, event);
     found = instant === null ? null : localMoment(instant, location.tz);
     if (sunCache.size > 20_000) sunCache.clear();
     sunCache.set(key, found);

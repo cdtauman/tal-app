@@ -39,15 +39,21 @@ test('Hebrew months follow one another, with Adar I, Adar II and Nisan as ordina
   assert.equal(monthsBetween({ year: 5787, month: 7, day: 1 }, { year: 5788, month: 7, day: 1 }), 13);
   assert.equal(monthsBetween({ year: 5788, month: 7, day: 1 }, { year: 5787, month: 7, day: 1 }), -1);
   assert.ok([29, 30].includes(daysInMonth(5788, 8)));
+  // One step at a time and a long jump arrive at the same month, and back.
+  let at = { year: 5700, month: 7 };
+  for (let n = 1; n < 3000; n++) {
+    at = addMonths(at.year, at.month, 1);
+    assert.deepEqual(addMonths(5700, 7, n), at);
+    assert.deepEqual(addMonths(at.year, at.month, -n), { year: 5700, month: 7 });
+    assert.equal(monthsBetween({ year: 5700, month: 7, day: 1 }, { ...at, day: 1 }), n);
+  }
 });
 
-test('sun times match the observed app within a minute, across a clock change and in another country', () => {
-  const near = (actual: string, expected: string): void => {
-    assert.ok(Math.abs(Date.parse(`${actual.replace(' ', 'T')}Z`) - Date.parse(`${expected.replace(' ', 'T')}Z`)) <= 60_000, `${actual} / ${expected}`);
-  };
-  near(formatMoment(sunset(dayFromIso('2026-09-02'), beitShemesh)), '2026-09-02 19:03');
-  near(formatMoment(sunrise(dayFromIso('2026-09-03'), beitShemesh)), '2026-09-03 06:17');
-  near(formatMoment(sunset(dayFromIso('2028-01-19'), newYork)), '2028-01-19 16:57');
+test('sun times match the observed app to the minute, across a clock change and in another country', () => {
+  assert.equal(formatMoment(sunset(dayFromIso('2026-09-02'), beitShemesh)), '2026-09-02 19:03');
+  assert.equal(formatMoment(sunrise(dayFromIso('2026-09-03'), beitShemesh)), '2026-09-03 06:17');
+  assert.equal(formatMoment(sunset(dayFromIso('2026-09-04'), beitShemesh)), '2026-09-04 19:01');
+  assert.equal(formatMoment(sunset(dayFromIso('2028-01-19'), newYork)), '2028-01-19 16:57');
   assert.equal(clockChangeOn(dayFromIso('2026-10-25'), 'Asia/Jerusalem'), -60);
   assert.equal(clockChangeOn(dayFromIso('2026-10-24'), 'Asia/Jerusalem'), 0);
   assert.equal(zoneOffset('America/New_York', Date.UTC(2026, 6, 1)), -240);
@@ -58,6 +64,32 @@ test('a place without sunrise on some days is reported', () => {
   assert.equal(hasSunTimesAllYear(beitShemesh), true);
   assert.equal(hasSunTimesAllYear(tromso), false);
   assert.throws(() => sunset(dayFromIso('2026-06-21'), tromso), /does not rise or set/);
+});
+
+test('beside the date line the sun still rises and sets on the local date', () => {
+  const places: GeoLocation[] = [
+    { name: 'Apia', lat: -13.83, lon: -171.77, tz: 'Pacific/Apia' },
+    { name: 'Tongatapu', lat: -21.14, lon: -175.2, tz: 'Pacific/Tongatapu' },
+    { name: 'Kiritimati', lat: 1.87, lon: -157.4, tz: 'Pacific/Kiritimati' },
+    { name: 'Chatham', lat: -43.95, lon: -176.55, tz: 'Pacific/Chatham' },
+    { name: 'Adak', lat: 51.88, lon: -176.65, tz: 'America/Adak' },
+    { name: 'Suva', lat: -18.14, lon: 178.44, tz: 'Pacific/Fiji' },
+  ];
+  for (const place of places) {
+    for (let day = dayFromIso('2026-01-01'); day < dayFromIso('2027-01-01'); day += 7) {
+      assert.deepEqual([sunrise(day, place).day, sunset(day, place).day], [day, day], `${place.name} ${isoFromDay(day)}`);
+      assert.equal(onahOfTime(day, '10:00', place), onahIndex(day, 'day'), place.name);
+    }
+  }
+});
+
+test('where the sun sets after midnight, the daytime lasts until then', () => {
+  const reykjavik: GeoLocation = { name: 'Reykjavik', lat: 64.147, lon: -21.94, tz: 'Atlantic/Reykjavik' };
+  const day = dayFromIso('2026-06-17');
+  assert.equal(formatMoment(sunset(day, reykjavik)), '2026-06-18 00:02');
+  assert.equal(onahOfTime(day + 1, '00:01', reykjavik), onahIndex(day, 'day'));
+  assert.equal(onahOfTime(day + 1, '00:02', reykjavik), onahIndex(day + 1, 'night'));
+  assert.equal(onahOfTime(day, '23:30', reykjavik), onahIndex(day, 'day'));
 });
 
 test('the minute of sunset or sunrise already belongs to the next onah', () => {

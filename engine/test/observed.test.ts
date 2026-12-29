@@ -1,10 +1,8 @@
-/** All 70 observed cases and the 7 immersion cases, within one minute. */
+/** All 70 observed cases and the 7 immersion cases, to the minute. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { compute, dayFromIso, instantFromLocal, isoFromDay, minutesFromTime, type EngineEvent, type QuestionKind } from '../src/index.ts';
 import { cases, immersionCases, locations, toEvents, type RawCase } from './cases.ts';
-
-const TOLERANCE_MINUTES = 1;
 
 /** Finds the open question a recorded answer refers to. A recorded answer without a question is a failure. */
 function resolver(c: RawCase) {
@@ -39,8 +37,8 @@ for (const c of cases) {
         (o) =>
           o.kind === e.kind &&
           o.orZarua === e.orZarua &&
-          Math.abs(o.from - wall(e.from)) <= TOLERANCE_MINUTES &&
-          Math.abs(o.to - wall(e.to)) <= TOLERANCE_MINUTES,
+          o.from === wall(e.from) &&
+          o.to === wall(e.to),
       );
       if (at < 0) missing.push(`${e.kind}${e.orZarua ? ' (or zarua)' : ''} ${e.from} - ${e.to}`);
       else remaining.splice(at, 1);
@@ -48,6 +46,11 @@ for (const c of cases) {
     const show = (m: number): string => `${isoFromDay(Math.floor(m / 1440))} ${Math.floor((m % 1440) / 60)}:${String(m % 60).padStart(2, '0')}`;
     const extra = remaining.map((o) => `${o.kind}${o.orZarua ? ' (or zarua)' : ''} ${show(o.from)} - ${show(o.to)}`);
     assert.deepEqual({ missing, extra }, { missing: [], extra: [] });
+
+    // The only questions left open are those the recording left without an answer.
+    const last = c.events[c.events.length - 1]!;
+    const open = last.type === 'patternDecision' && last.answer === 'unanswered' ? [last.question] : [];
+    assert.deepEqual(result.questions.map((q) => q.kind), open);
   });
 }
 

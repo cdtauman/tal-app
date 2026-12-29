@@ -24,6 +24,9 @@ export function onahOfTime(civilDay: number, time: string, location: GeoLocation
     const distance = (civilDay - boundary.day) * 1440 + at - boundary.minutes;
     return POLICY.boundaryMinuteStartsNextOnah.value ? distance >= 0 : distance > 0;
   };
+  // Far north the daytime can end after midnight, or begin before it.
+  if (at < 180 && !reached(sunset(civilDay - 1, location))) return onahIndex(civilDay - 1, 'day');
+  if (at >= 1260 && reached(sunrise(civilDay + 1, location))) return onahIndex(civilDay + 1, 'day');
   if (reached(sunset(civilDay, location))) return onahIndex(civilDay + 1, 'night');
   if (reached(sunrise(civilDay, location))) return onahIndex(civilDay, 'day');
   return onahIndex(civilDay, 'night');

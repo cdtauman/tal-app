@@ -6,13 +6,13 @@ import {
 import {
   onahDay, onahEnd, onahIndex, onahOfTime, onahPart, onahStart, type OnahIndex, type OnahPart,
 } from './onah.ts';
-import { compareToFixed, detectPatterns, detectSkipping, fixedOnot, patternKey } from './patterns.ts';
+import { compareToFixed, detectPatterns, detectSkipping, fixedOnot, lastNiddahDay, patternKey } from './patterns.ts';
 import { POLICY, type PolicyKey } from './policy.ts';
 import type { MinhagSettings } from './settings.ts';
 import type { GeoLocation } from './sun.ts';
 import type {
   Cycle, EngineEvent, EngineResult, ExpectedOnah, FixedVeset, Immersion, NextStep, OnahKind, PostponeReason,
-  Question, Reason, SightingEvent,
+  PatternAnswer, Question, QuestionKind, Reason, SightingEvent,
 } from './types.ts';
 
 export class EventOrderError extends Error {
@@ -35,15 +35,17 @@ interface Rejection {
   cycle: number;
 }
 
-/** Days after the sighting day that still count as niddah when no hefsek was recorded (always the 5th day). */
-const NIDDAH_DAYS_WITHOUT_HEFSEK = 4;
+const ANSWERS: Record<QuestionKind, readonly PatternAnswer[]> = {
+  establish: ['accept', 'reject'],
+  matchesDormant: ['accept', 'reject'],
+  suggestDormant: ['makeDormant', 'keepActive', 'remove'],
+  suggestUproot: ['makeDormant', 'keepActive', 'remove'],
+};
+
 /** A new sighting is possible only after sunset of the sighting day plus this many days. */
 const EARLIEST_NEXT_SIGHTING = 6;
 const DAYS_FROM_HEFSEK_TO_IMMERSION = 7;
 const OVULATION_BEFORE_INTERVAL = 14;
-
-/** The last day of niddah in a cycle, for deciding whether a date passed in cleanliness. */
-const lastNiddahDay = (c: Cycle): number => c.hefsekDay ?? c.day + NIDDAH_DAYS_WITHOUT_HEFSEK;
 
 /** The first onah counted after a hefsek: the night that follows the hefsek day. */
 const firstCleanOnah = (hefsekDay: number): OnahIndex => onahIndex(hefsekDay + 1, 'night');
@@ -56,6 +58,9 @@ function addSighting(cycles: Cycle[], event: SightingEvent): void {
     throw new EventOrderError('A sighting must come after the previous sighting', event.id);
   }
   const cycle: Cycle = { sighting: event, onah, day: onahDay(onah), part: onahPart(onah) };
+  if (previous?.hefsekDay !== undefined && cycle.day <= previous.hefsekDay) {
+    throw new EventOrderError('A sighting must come after the hefsek before it', event.id);
+  }
   const cancelled = event.birthOrMiscarriageSincePrevious === true && POLICY.birthCancelsInterval.value;
   if (previous && !cancelled) {
     cycle.intervalDays = cycle.day - previous.day + 1;
@@ -71,6 +76,10 @@ function addSighting(cycles: Cycle[], event: SightingEvent): void {
 interface Replay {
   cycles: Cycle[];
   fixed: FixedVeset | null;
+  /** Cycles outside the fixed veset since it was accepted. */
+  deviated: Set<number>;
+  /** The anchor of a fixed veset that became dormant or was removed. */
+  endedAnchor: number | null;
   questions: Question[];
 }
 
@@ -81,12 +90,15 @@ function replay(events: readonly EngineEvent[]): Replay {
   /** True once the user answered the lapse question about the present count. */
   let lapseAnswered = false;
   let revivalRejectedAt = -1;
+  let dormantMatches = 0;
+  let endedAnchor: number | null = null;
+  const deviated = new Set<number>();
 
   const questions = (): Question[] => {
     const out: Question[] = [];
     const latest = cycles.length - 1;
     if (latest < 0) return out;
-    const matchesActive = fixed?.state === 'active' && fixed.deviations === 0;
+    const matchesActive = fixed?.state === 'active' && fixed.lastMatch === latest;
 
     if (fixed?.state === 'active' && !lapseAnswered) {
       if (fixed.emptyPasses >= POLICY.dormantAfterEmptyPasses.value) {
@@ -98,7 +110,8 @@ function replay(events: readonly EngineEvent[]): Replay {
         out.push({ kind: 'suggestUproot', pattern: fixed.pattern, key: fixed.key, deviations: fixed.deviations });
       }
     }
-    const revives = fixed?.state === 'dormant' && fixed.deviations === 0 && fixed.anchor !== latest;
+    const revives =
+      fixed?.state === 'dormant' && fixed.lastMatch === latest && dormantMatches >= POLICY.matchesToOfferRevival.value;
     if (fixed && revives && revivalRejectedAt !== latest) {
       out.push({ kind: 'matchesDormant', pattern: fixed.pattern, key: fixed.key });
     }
@@ -122,10 +135,14 @@ function replay(events: readonly EngineEvent[]): Replay {
       const relation = compareToFixed(current.pattern, cycles, current.anchor);
       if (event.birthOrMiscarriageSincePrevious === true && !POLICY.birthKeepsActiveFixed.value) {
         fixed = null;
+        endedAnchor = current.anchor;
       } else if (relation.matches) {
         fixed = { ...current, lastMatch: cycles.length - 1, emptyPasses: 0, deviations: 0 };
         lapseAnswered = false;
+        if (current.state === 'dormant') dormantMatches++;
       } else {
+        deviated.add(cycles.length - 1);
+        dormantMatches = 0;
         const passes = POLICY.earlySightingIsNotAPass.value ? relation.emptyPasses : Math.max(1, relation.emptyPasses);
         if (passes > 0 || current.pattern.kind === 'everyFewMonths') lapseAnswered = false;
         fixed = { ...current, emptyPasses: current.emptyPasses + passes, deviations: current.deviations + 1 };
@@ -147,7 +164,7 @@ function replay(events: readonly EngineEvent[]): Replay {
     if (event.answer === 'unanswered') continue;
     const question = questions().find((q) => q.kind === event.question && q.key === event.pattern);
     // Editing earlier records can make an old answer meaningless; it is then ignored, not an error.
-    if (!question) continue;
+    if (!question || !ANSWERS[question.kind].includes(event.answer)) continue;
     const at = cycles.length - 1;
     switch (event.answer) {
       case 'accept':
@@ -161,15 +178,20 @@ function replay(events: readonly EngineEvent[]): Replay {
           deviations: 0,
         };
         lapseAnswered = false;
+        deviated.clear();
+        endedAnchor = null;
         break;
       case 'reject':
         if (question.kind === 'matchesDormant') revivalRejectedAt = at;
         else rejections.push({ key: question.key, cycle: at });
         break;
       case 'makeDormant':
-        if (fixed) fixed = { ...fixed, state: 'dormant' };
+        endedAnchor = fixed!.anchor;
+        fixed = { ...fixed!, state: 'dormant' };
+        dormantMatches = 0;
         break;
       case 'remove':
+        endedAnchor = fixed!.anchor;
         fixed = null;
         break;
       case 'keepActive':
@@ -180,7 +202,7 @@ function replay(events: readonly EngineEvent[]): Replay {
         break;
     }
   }
-  return { cycles, fixed, questions: questions() };
+  return { cycles, fixed, deviated, endedAnchor, questions: questions() };
 }
 
 // --- Expected onot --------------------------------------------------------------------------------------
@@ -241,16 +263,26 @@ function monthTarget(day: number, offset: number, s: MinhagSettings): MonthTarge
   return { day: dayFromHebrew(m.year, m.month, length) + 1, movedFrom30: true };
 }
 
-function addDaysOfMonth(out: Collector, cycles: readonly Cycle[], from: number, s: MinhagSettings): void {
+/** Which sightings the ordinary vesatot are taken from. */
+interface Sources {
+  from: number;
+  includes: (cycle: number) => boolean;
+  policies: (cycle: number) => PolicyKey[];
+}
+
+function addDaysOfMonth(out: Collector, cycles: readonly Cycle[], sources: Sources, s: MinhagSettings): void {
   const ordinaryOrZarua = s.orZarua === 'lastCycleOnly' || s.orZarua === 'includingCarriedIntervals';
   const last = cycles.length - 1;
-  for (let i = from; i <= last; i++) {
+  for (let i = sources.from; i <= last; i++) {
+    if (!sources.includes(i)) continue;
     const source = cycles[i]!;
     if (!s.carryDayOfMonth && i < last && !POLICY.pendingEarlierDateShownWithoutCarry.value) continue;
-    const policies: PolicyKey[] = !s.carryDayOfMonth && i < last ? ['pendingEarlierDateShownWithoutCarry'] : [];
+    const policies = sources.policies(i);
+    if (!s.carryDayOfMonth && i < last) policies.push('pendingEarlierDateShownWithoutCarry');
     let base = source.day;
-    let offset = 1;
-    for (let carried = 0; carried < 1300; carried++, offset++) {
+    let carried = 0;
+    let movedBefore = false;
+    for (let offset = 1; offset < 1300; offset++) {
       const target = monthTarget(base, offset, s);
       if (!target) {
         if (POLICY.skippedDay30EndsCarry.value || !s.carryDayOfMonth) break;
@@ -263,10 +295,14 @@ function addDaysOfMonth(out: Collector, cycles: readonly Cycle[], from: number, 
       if (j > i && cycles[j]!.onah === at) break; // It is now the date of that sighting.
       if (target.day <= lastNiddahDay(cycles[j]!)) {
         if (!s.carryDayOfMonth) break;
-        if (target.movedFrom30 && POLICY.movedDay30ContinuesFrom.value === 'firstOfMonth') {
-          base = target.day;
-          offset = 0;
+        if (target.movedFrom30) {
+          movedBefore = true;
+          if (POLICY.movedDay30ContinuesFrom.value === 'firstOfMonth') {
+            base = target.day;
+            offset = 0;
+          }
         }
+        carried++;
         continue;
       }
       if (j < last) break; // Passed in cleanliness without a sighting: uprooted.
@@ -277,8 +313,13 @@ function addDaysOfMonth(out: Collector, cycles: readonly Cycle[], from: number, 
         monthsCarried: carried,
         movedFrom30: target.movedFrom30,
       };
+      if (movedBefore) policies.push('movedDay30ContinuesFrom');
       out.add('dayOfMonth', false, at, at, reason, policies);
-      if (ordinaryOrZarua && carried === 0) out.add('dayOfMonth', true, at - 1, at - 1, reason, policies);
+      // "The last cycle only" does not say what becomes of an earlier date that is still to come.
+      const unclear = s.orZarua === 'lastCycleOnly' && i < last;
+      if (ordinaryOrZarua && carried === 0 && (!unclear || POLICY.orZaruaOnPendingEarlierDate.value)) {
+        out.add('dayOfMonth', true, at - 1, at - 1, reason, unclear ? [...policies, 'orZaruaOnPendingEarlierDate'] : policies);
+      }
       break;
     }
   }
@@ -322,7 +363,10 @@ function liveIntervals(cycles: readonly Cycle[], from: number, s: MinhagSettings
     let uprooted = false;
     for (let j = k; j < last && !uprooted; j++) {
       const at = landing(k, j);
-      uprooted = at !== null && onahDay(at) > lastNiddahDay(cycles[j]!) && at < cycles[j + 1]!.onah;
+      const next = cycles[j + 1]!;
+      uprooted =
+        at !== null && onahDay(at) > lastNiddahDay(cycles[j]!) &&
+        (POLICY.intervalUprootedAfter.value === 'itsOnah' ? at < next.onah : onahDay(at) < next.day);
     }
     const at = landing(k, last);
     if (uprooted || at === null) continue;
@@ -345,10 +389,11 @@ function liveIntervals(cycles: readonly Cycle[], from: number, s: MinhagSettings
   return live;
 }
 
-function addIntervals(out: Collector, cycles: readonly Cycle[], from: number, s: MinhagSettings): void {
+function addIntervals(out: Collector, cycles: readonly Cycle[], sources: Sources, s: MinhagSettings): void {
   const last = cycles.length - 1;
-  for (const { cycle, at, reason } of liveIntervals(cycles, from, s)) {
-    const policies: PolicyKey[] = [];
+  for (const { cycle, at, reason } of liveIntervals(cycles, sources.from, s)) {
+    if (!sources.includes(cycle)) continue;
+    const policies = sources.policies(cycle);
     if (s.shortUprootsLong === 'lastThreeIntervalsOnly') policies.push('recentIntervalsConsidered');
     out.add('interval', false, at, at, reason, policies);
     if (s.orZarua === 'includingCarriedIntervals' || (s.orZarua === 'lastCycleOnly' && cycle === last)) {
@@ -364,33 +409,40 @@ const PATTERN_POLICY: Record<FixedVeset['pattern']['kind'], PolicyKey[]> = {
   everyFewMonths: ['alternatingSightings', 'scheduledOccurrencesShown'],
 };
 
-function expectedOnot({ cycles, fixed }: Replay, s: MinhagSettings): ExpectedOnah[] {
+function expectedOnot({ cycles, fixed, deviated, endedAnchor }: Replay, s: MinhagSettings): ExpectedOnah[] {
   const last = cycles.length - 1;
   if (last < 0) return [];
   const out = new Collector();
-  let ordinaryFrom = lastBirth(cycles);
-  let ordinary = true;
+  const birth = lastBirth(cycles);
+  const sources: Sources = { from: birth, includes: () => true, policies: () => [] };
   if (fixed?.state === 'active') {
-    for (const at of fixedOnot(fixed.pattern, cycles, fixed.anchor, fixed.lastMatch)) {
+    const { onot, continued } = fixedOnot(fixed, cycles);
+    const policies = [...PATTERN_POLICY[fixed.pattern.kind], ...(continued ? ['scheduleContinuesAfterShown' as const] : [])];
+    for (const at of onot) {
       const reason: Reason = {
         rule: 'fixed',
         pattern: fixed.pattern,
         anchorId: cycles[fixed.anchor]!.sighting.id,
         countedFromId: cycles[fixed.pattern.kind === 'fixedInterval' ? last : fixed.anchor]!.sighting.id,
       };
-      out.add('fixed', false, at, at, reason, PATTERN_POLICY[fixed.pattern.kind]);
-      if (s.orZarua !== 'none') out.add('fixed', true, at - 1, at - 1, reason, PATTERN_POLICY[fixed.pattern.kind]);
+      out.add('fixed', false, at, at, reason, policies);
+      if (s.orZarua !== 'none') out.add('fixed', true, at - 1, at - 1, reason, policies);
     }
-    ordinaryFrom = Math.max(ordinaryFrom, fixed.anchor);
-    ordinary = POLICY.ordinaryVesatotStayAfterReturnToFixed.value
-      ? everDeviated(cycles, fixed)
-      : fixed.deviations > 0;
+    sources.from = Math.max(birth, fixed.anchor);
+    if (fixed.lastMatch === last) {
+      // The latest sighting fits, so it adds nothing. What earlier sightings outside the veset left may remain.
+      sources.includes = (i) => POLICY.ordinaryVesatotStayAfterReturnToFixed.value && deviated.has(i);
+      sources.policies = () => ['ordinaryVesatotStayAfterReturnToFixed'];
+    }
+  } else if (endedAnchor !== null) {
+    if (!POLICY.allSightingsReturnAfterFixedEnds.value) sources.from = Math.max(birth, endedAnchor);
+    sources.policies = (i) => (i < endedAnchor ? ['allSightingsReturnAfterFixedEnds'] : []);
   }
-  if (ordinary) {
-    if (fixed?.state !== 'active' || POLICY.onahBeinonitWithActiveFixed.value) addOnahBeinonit(out, cycles[last]!, s);
-    addDaysOfMonth(out, cycles, ordinaryFrom, s);
-    addIntervals(out, cycles, ordinaryFrom, s);
+  if (sources.includes(last) && (fixed?.state !== 'active' || POLICY.onahBeinonitWithActiveFixed.value)) {
+    addOnahBeinonit(out, cycles[last]!, s);
   }
+  addDaysOfMonth(out, cycles, sources, s);
+  addIntervals(out, cycles, sources, s);
   const place = new Map(cycles.map((c) => [c.sighting.id, c.sighting.location]));
   const lastPlace = cycles[last]!.sighting.location;
   return out.finish(lastPlace, (r) => {
@@ -406,14 +458,6 @@ function lastBirth(cycles: readonly Cycle[]): number {
     if (cycles[i]!.sighting.birthOrMiscarriageSincePrevious) return i;
   }
   return 0;
-}
-
-/** Whether any sighting since the fixed veset was established fell outside it. */
-function everDeviated(cycles: readonly Cycle[], fixed: FixedVeset): boolean {
-  for (let i = fixed.anchor + 1; i < cycles.length; i++) {
-    if (!compareToFixed(fixed.pattern, cycles.slice(0, i + 1), fixed.anchor).matches) return true;
-  }
-  return false;
 }
 
 // --- Immersion, ovulation, next step -----------------------------------------------------------------------
@@ -466,7 +510,8 @@ function nextStep(cycles: readonly Cycle[], s: MinhagSettings): NextStep {
   const last = cycles[cycles.length - 1];
   if (!last) return { action: 'sighting', afterSunsetOf: null };
   if (last.hefsekDay === undefined) {
-    return { action: 'hefsek', earliestDay: last.day + s.earliestHefsekDay - 1, earliestWithOverride: last.day };
+    const earliestDay = last.day + s.earliestHefsekDay - 1;
+    return { action: 'hefsek', earliestDay, earliestWithOverride: POLICY.earlyHefsekAllowed.value ? last.day : earliestDay };
   }
   return { action: 'sighting', afterSunsetOf: Math.max(last.hefsekDay, last.day + EARLIEST_NEXT_SIGHTING) };
 }

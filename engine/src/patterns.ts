@@ -3,7 +3,7 @@ import { weekdayOfDay } from './civil.ts';
 import { addMonths, dayFromHebrew, daysInMonth, hebrewFromDay, monthsBetween, type HebrewDate } from './hebrew.ts';
 import { onahDay, onahIndex, type OnahIndex } from './onah.ts';
 import { POLICY } from './policy.ts';
-import type { Cycle, FixedPattern, SkippingAlert } from './types.ts';
+import type { Cycle, FixedPattern, FixedVeset, SkippingAlert } from './types.ts';
 
 export function patternKey(p: FixedPattern): string {
   switch (p.kind) {
@@ -28,6 +28,12 @@ export interface DetectedPattern {
   /** How many sightings the run has. */
   sightings: number;
 }
+
+/** Days after the sighting day that still count as niddah when no hefsek was recorded (always the 5th day). */
+const NIDDAH_DAYS_WITHOUT_HEFSEK = 4;
+
+/** The last day of niddah in a cycle, for deciding whether a date passed in cleanliness. */
+export const lastNiddahDay = (c: Cycle): number => c.hefsekDay ?? c.day + NIDDAH_DAYS_WITHOUT_HEFSEK;
 
 const breaksRun = (c: Cycle): boolean =>
   POLICY.birthBreaksPatterns.value && c.sighting.birthOrMiscarriageSincePrevious === true;
@@ -104,10 +110,12 @@ export function detectPatterns(cycles: readonly Cycle[]): DetectedPattern[] {
   if (last.intervalDays !== undefined) {
     const days = last.intervalDays;
     let start = cycles.length;
-    while (start > 1 && cycles[start - 1]!.intervalDays === days && cycles[start - 1]!.part === part) start--;
+    const anyOnah = !POLICY.fixedIntervalNeedsSameOnah.value;
+    const fits = (c: Cycle): boolean => c.intervalDays === days && (anyOnah || c.part === part) && !breaksRun(c);
+    while (start > 1 && fits(cycles[start - 1]!)) start--;
     // `start` is now the first cycle that ended an equal interval; the run also includes the sighting before it.
     let first = start - 1;
-    if (POLICY.fixedIntervalFirstOnahMustMatch.value && cycles[first]!.part !== part) first++;
+    if (!anyOnah && POLICY.fixedIntervalFirstOnahMustMatch.value && cycles[first]!.part !== part) first++;
     add({ kind: 'fixedInterval', part, intervalDays: days }, first, POLICY.fixedIntervalRepeats.value + 1);
   }
   return found;
@@ -136,7 +144,8 @@ function scheduledOnot(pattern: FixedPattern, anchor: Cycle, after: OnahIndex, c
   const out: OnahIndex[] = [];
   if (pattern.kind === 'fixedWeekday') {
     const step = pattern.weeks! * 7;
-    for (let day = anchor.day + step; out.length < count; day += step) {
+    const skipped = Math.max(1, Math.floor((onahDay(after) - anchor.day) / step));
+    for (let day = anchor.day + skipped * step; out.length < count; day += step) {
       const at = onahIndex(day, pattern.part);
       if (at > after) out.push(at);
     }
@@ -144,7 +153,8 @@ function scheduledOnot(pattern: FixedPattern, anchor: Cycle, after: OnahIndex, c
   }
   const months = pattern.kind === 'everyFewMonths' ? pattern.months! : 1;
   const start = hebrewFromDay(anchor.day);
-  for (let n = 1; out.length < count && n < 2000; n++) {
+  const skipped = Math.max(1, Math.floor(monthsBetween(start, hebrewFromDay(onahDay(after))) / months));
+  for (let n = skipped; out.length < count && n < skipped + 2000; n++) {
     const m = addMonths(start.year, start.month, n * months);
     if (pattern.hebrewDay! > daysInMonth(m.year, m.month)) continue;
     const at = onahIndex(dayFromHebrew(m.year, m.month, pattern.hebrewDay!), pattern.part);
@@ -153,23 +163,25 @@ function scheduledOnot(pattern: FixedPattern, anchor: Cycle, after: OnahIndex, c
   return out;
 }
 
-/**
- * The onot a fixed veset predicts after the latest sighting.
- * `lastMatch` is the latest cycle that fits the pattern; calendar-bound onot are listed from it.
- */
-export function fixedOnot(pattern: FixedPattern, cycles: readonly Cycle[], anchor: number, lastMatch: number): OnahIndex[] {
+/** The onot a fixed veset predicts after the latest sighting. Calendar-bound ones are listed from the latest match. */
+export function fixedOnot(
+  { pattern, anchor, lastMatch }: FixedVeset,
+  cycles: readonly Cycle[],
+): { onot: OnahIndex[]; continued: boolean } {
   const last = cycles[cycles.length - 1]!;
-  if (!isScheduled(pattern)) return [onahIndex(last.day + pattern.intervalDays! - 1, pattern.part)];
+  if (!isScheduled(pattern)) return { onot: [onahIndex(last.day + pattern.intervalDays! - 1, pattern.part)], continued: false };
   const count =
     pattern.kind === 'fixedHebrewDate'
       ? POLICY.fixedDateOccurrencesShown.value
       : POLICY.scheduledOccurrencesShown.value;
   const start = cycles[anchor]!;
-  if (POLICY.shownOccurrencesRollForward.value) return scheduledOnot(pattern, start, last.onah, count);
+  // A date within the present days of niddah says nothing about the days after them.
+  const after = onahIndex(lastNiddahDay(last), 'day');
+  if (POLICY.shownOccurrencesRollForward.value) return { onot: scheduledOnot(pattern, start, after, count), continued: false };
   const listedFrom = POLICY.matchRestartsShownOccurrences.value ? cycles[lastMatch]! : start;
-  const ahead = scheduledOnot(pattern, start, listedFrom.onah, count).filter((at) => at > last.onah);
-  if (ahead.length > 0 || !POLICY.scheduleContinuesAfterShown.value) return ahead;
-  return scheduledOnot(pattern, start, last.onah, count);
+  const ahead = scheduledOnot(pattern, start, listedFrom.onah, count).filter((at) => at > after);
+  if (ahead.length > 0 || !POLICY.scheduleContinuesAfterShown.value) return { onot: ahead, continued: false };
+  return { onot: scheduledOnot(pattern, start, after, count), continued: true };
 }
 
 /** How the newest sighting relates to a fixed veset that existed before it. */
@@ -180,7 +192,7 @@ export function compareToFixed(
 ): { matches: boolean; emptyPasses: number } {
   const last = cycles[cycles.length - 1]!;
   const before = cycles[cycles.length - 2]!;
-  const cleanFrom = before.hefsekDay ?? before.day;
+  const cleanFrom = lastNiddahDay(before);
   if (!isScheduled(pattern)) {
     const at = onahIndex(before.day + pattern.intervalDays! - 1, pattern.part);
     const passed = at < last.onah && onahDay(at) > cleanFrom;

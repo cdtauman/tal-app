@@ -51,7 +51,10 @@ const base: MinhagSettings = {
 const orZaruaChoice = ['none', 'lastCycleOnly'] as const;
 const daysChoice: readonly MinhagSettings['onahBeinonitDays'][] = [[30], [30, 31]];
 
-/** The defaults of in-custom choices were not visible in the source, which inherits them from the previous custom. */
+/**
+ * The defaults of in-custom choices were not visible in the source, which inherits them from the previous custom.
+ * For Nishmat and Rimon, that "on" means the last cycle only is a guess as well.
+ */
 const CHOICE_DEFAULT = 'ברירת המחדל של המתג לא ידועה: במקור היא נגררת מהמנהג הקודם';
 
 export const MINHAGIM: readonly Minhag[] = [
@@ -171,7 +174,10 @@ export const MINHAGIM: readonly Minhag[] = [
     },
     choices: {},
   },
-  { id: 'ovadiaYosef', group: 'sephardi', settings: { ...base }, choices: { earliestHefsekDay: [4, 5] } },
+  {
+    id: 'ovadiaYosef', group: 'sephardi', settings: { ...base }, choices: { earliestHefsekDay: [4, 5] },
+    unconfirmed: { earliestHefsekDay: CHOICE_DEFAULT },
+  },
   {
     id: 'eliyahu',
     group: 'sephardi',

@@ -86,24 +86,24 @@ export function daysInMonth(year: number, month: number): number {
   }
 }
 
-/** The month that follows, in calendar order. Adar I, Adar II and Nisan are consecutive months. */
-export function nextMonth(year: number, month: number): { year: number; month: number } {
-  if (month === ELUL) return { year: year + 1, month: TISHREI };
-  if (month === monthsInYear(year)) return { year, month: NISAN };
-  return { year, month: month + 1 };
+/** Months from 1 Tishrei of year 1 to the first of a month. */
+function monthIndex(year: number, month: number): number {
+  const yearStart = Math.floor((235 * year - 234) / 19);
+  return yearStart + (month >= TISHREI ? month - TISHREI : monthsInYear(year) - TISHREI + month);
 }
 
+/** Counts in calendar order: Adar I, Adar II and Nisan are consecutive months. */
 export function addMonths(year: number, month: number, count: number): { year: number; month: number } {
-  let at = { year, month };
-  for (let i = 0; i < count; i++) at = nextMonth(at.year, at.month);
-  return at;
+  const index = monthIndex(year, month) + count;
+  let y = Math.floor((index * 19) / 235) + 1;
+  while (monthIndex(y, TISHREI) > index) y--;
+  while (monthIndex(y + 1, TISHREI) <= index) y++;
+  const m = TISHREI + index - monthIndex(y, TISHREI);
+  return { year: y, month: m > monthsInYear(y) ? m - monthsInYear(y) : m };
 }
 
-export function previousMonth(year: number, month: number): { year: number; month: number } {
-  if (month === TISHREI) return { year: year - 1, month: ELUL };
-  if (month === NISAN) return { year, month: monthsInYear(year) };
-  return { year, month: month - 1 };
-}
+export const nextMonth = (year: number, month: number): { year: number; month: number } => addMonths(year, month, 1);
+export const previousMonth = (year: number, month: number): { year: number; month: number } => addMonths(year, month, -1);
 
 export function dayFromHebrew(year: number, month: number, day: number): number {
   let at = newYear(year) + day;
@@ -127,17 +127,9 @@ export function hebrewFromDay(dayNumber: number): HebrewDate {
   return { year, month, day };
 }
 
-/** Whole months from one Hebrew month to a later one (0 when they are the same month). */
-export function monthsBetween(from: HebrewDate, to: HebrewDate): number {
-  let count = 0;
-  let at = { year: from.year, month: from.month };
-  while (at.year !== to.year || at.month !== to.month) {
-    at = nextMonth(at.year, at.month);
-    count++;
-    if (count > 1300) return -1;
-  }
-  return count;
-}
+/** Whole months from one Hebrew month to a later one: 0 for the same month, -1 when it is not later. */
+export const monthsBetween = (from: HebrewDate, to: HebrewDate): number =>
+  Math.max(-1, monthIndex(to.year, to.month) - monthIndex(from.year, from.month));
 
 /** The daytime on which the fast of 9 Av is observed (10 Av when the 9th is a Shabbat). */
 export function tishaBeavObserved(year: number): number {

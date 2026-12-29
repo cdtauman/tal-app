@@ -12,6 +12,6 @@ export default defineConfig({
       transformIndexHtml: (html) => html.replace(/connect-src [^;]*;/, "connect-src 'self';"),
     },
   ],
-  server: { host: true, port: 5188, strictPort: true, watch: { ignored: ['**/android/**', '**/dist/**'] } },
+  server: { host: '127.0.0.1', port: 5188, strictPort: true, watch: { ignored: ['**/android/**', '**/dist/**'] } },
   build: { target: 'es2022', outDir: 'dist', assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
 });

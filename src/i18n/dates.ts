@@ -93,3 +93,10 @@ export const momentText = (m: LocalMoment, lang: Lang = currentLang()): string =
 
 export const timeText = (m: LocalMoment): string => timeFromMinutes(m.minutes);
 
+/** יום שישי 5.9.2026, 19:03 */
+export const momentLong = (m: LocalMoment, lang: Lang = currentLang()): string =>
+  `${weekdayText(m.day, lang)} ${momentText(m, lang)}`;
+
+/** A date by the calendar the user chose to see. */
+export const dateBy = (day: number, calendar: 'civil' | 'hebrew', lang: Lang = currentLang()): string =>
+  calendar === 'hebrew' ? hebrewOfDay(day, lang) : civilDateText(day, lang);

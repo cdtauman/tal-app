@@ -2,6 +2,7 @@ import { defineStrings } from '../index.ts';
 
 export const calendarStrings = defineStrings({
   he: {
+    wholeDay: 'לילה ויום', legendSky: 'הפס הדק מעל העונות: כהה בלילה, בהיר ביום. הגבולות הם השקיעה והזריחה של אותו יום.', gridHint: 'חצים עוברים בין הימים, Enter פותח יום.', skippingMore: 'דפוס של דילוג הוא ראייה שמתקדמת ביום אחד בכל חודש עברי. החישוב שלו שונה, ורק רב יכול לומר אם הוא נקבע.', record: 'רישום', today: 'היום',
     previousMonth: 'החודש הקודם', nextMonth: 'החודש הבא', toToday: 'לחודש הנוכחי', menu: 'פעולות', legend: 'מה הצבעים אומרים',
     welcome: 'ברוכה הבאה. לחצי על היום שבו התחילה הראייה האחרונה.',
     canHefsek: 'אפשר לרשום הפסק טהרה מ-{date}.', earlyArmed: 'רישום הפסק מוקדם פתוח, מ-{date}.',
@@ -23,7 +24,7 @@ export const calendarStrings = defineStrings({
     recordSighting: 'לרשום ראייה ביום הזה', recordHefsek: 'לרשום הפסק טהרה ביום הזה', recordEarlyHefsek: 'לרשום הפסק מוקדם ביום הזה',
     tooEarlyHefsek: 'הפסק אפשר לרשום מ-{date}.', tooEarlySighting: 'ראייה חדשה אפשר לרשום אחרי השקיעה של {date}.',
     addNote: 'הערה', addCustom: 'עונה מותאמת', addObservation: 'שאלה, כתם או בדיקה', nothing: 'אין רישומים ביום הזה.',
-    why: 'למה', fromTo: 'מ-{from} עד {to}', startedAt: 'התחילה בשעה {time}, {place}', onahIs: 'שייכת ל{part}, {date}',
+    why: 'למה', spanDay: '{date}, {from} עד {to}', spanDays: '{from} עד {to}', startedAt: 'התחילה בשעה {time}, {place}', onahIs: 'שייכת ל{part}, {date}',
     newSighting: 'ראייה חדשה', editSighting: 'עריכת ראייה', timeRequired: 'צריך למלא שעה, כי היא קובעת את העונה.',
     timeHint: 'השעה שבה התחילה הראייה. אם היא לא ידועה, שאלי רב איזו עונה לרשום.', dateRequired: 'צריך לבחור תאריך.',
     belongs: 'הראייה שייכת ל{part}, {date}.', nearBoundary: 'השעה קרובה מאוד לזריחה או לשקיעה. כדאי לשאול רב לאיזו עונה היא שייכת.',
@@ -53,6 +54,7 @@ export const calendarStrings = defineStrings({
     undoAddResource: 'הוספת ארגון', undoEditResource: 'עריכת ארגון', undoDeleteResource: 'מחיקת ארגון', undoDeleteContact: 'מחיקת איש קשר',
   },
   en: {
+    wholeDay: 'Night and day', legendSky: 'The thin strip above the onot: dark at night, light by day. It changes at that day’s sunset and sunrise.', gridHint: 'Arrow keys move between days, Enter opens a day.', skippingMore: 'In a skipping pattern the sighting comes one day later in each Hebrew month. It is calculated differently, and only a rabbi can say whether it is established.', record: 'Record', today: 'Today',
     previousMonth: 'Previous month', nextMonth: 'Next month', toToday: 'To this month', menu: 'Actions', legend: 'What the colours mean',
     welcome: 'Welcome. Tap the day on which the last sighting began.',
     canHefsek: 'You can record a hefsek taharah from {date}.', earlyArmed: 'Recording an early hefsek is open, from {date}.',
@@ -74,7 +76,7 @@ export const calendarStrings = defineStrings({
     recordSighting: 'Record a sighting on this day', recordHefsek: 'Record a hefsek taharah on this day', recordEarlyHefsek: 'Record an early hefsek on this day',
     tooEarlyHefsek: 'A hefsek can be recorded from {date}.', tooEarlySighting: 'A new sighting can be recorded after sunset on {date}.',
     addNote: 'Note', addCustom: 'Custom onah', addObservation: 'Question, stain or check', nothing: 'Nothing is recorded on this day.',
-    why: 'Why', fromTo: 'From {from} to {to}', startedAt: 'Began at {time}, {place}', onahIs: 'Belongs to: {part}, {date}',
+    why: 'Why', spanDay: '{date}, {from} to {to}', spanDays: '{from} to {to}', startedAt: 'Began at {time}, {place}', onahIs: 'Belongs to: {part}, {date}',
     newSighting: 'New sighting', editSighting: 'Edit sighting', timeRequired: 'Enter a time, because it decides the onah.',
     timeHint: 'The time the sighting began. If you do not know it, ask a rabbi which onah to record.', dateRequired: 'Choose a date.',
     belongs: 'This sighting belongs to: {part}, {date}.', nearBoundary: 'This time is very close to sunrise or sunset. Consider asking a rabbi which onah it belongs to.',
@@ -104,6 +106,7 @@ export const calendarStrings = defineStrings({
     undoAddResource: 'Adding an organisation', undoEditResource: 'Editing an organisation', undoDeleteResource: 'Deleting an organisation', undoDeleteContact: 'Deleting a contact',
   },
   fr: {
+    wholeDay: 'Nuit et jour', legendSky: 'La fine bande au-dessus des onot : sombre la nuit, claire le jour. Elle change au coucher et au lever du soleil de ce jour.', gridHint: 'Les flèches passent d’un jour à l’autre, Entrée ouvre un jour.', skippingMore: 'Dans ce schéma, les règles avancent d’un jour à chaque mois hébraïque. Le calcul est différent, et seul un rabbin peut dire si le veset est fixé.', record: 'Noter', today: 'Aujourd’hui',
     previousMonth: 'Mois précédent', nextMonth: 'Mois suivant', toToday: 'Vers ce mois-ci', menu: 'Actions', legend: 'Que signifient les couleurs',
     welcome: 'Bienvenue. Touchez le jour où les dernières règles ont commencé.',
     canHefsek: 'Le hefsek tahara peut être noté à partir du {date}.', earlyArmed: 'Un hefsek anticipé peut être noté à partir du {date}.',
@@ -125,7 +128,7 @@ export const calendarStrings = defineStrings({
     recordSighting: 'Noter le début des règles ce jour', recordHefsek: 'Noter le hefsek tahara ce jour', recordEarlyHefsek: 'Noter un hefsek anticipé ce jour',
     tooEarlyHefsek: 'Le hefsek peut être noté à partir du {date}.', tooEarlySighting: 'De nouvelles règles peuvent être notées après le coucher du soleil du {date}.',
     addNote: 'Note', addCustom: 'Ona personnalisée', addObservation: 'Question, tache ou examen', nothing: 'Rien n’est noté ce jour.',
-    why: 'Pourquoi', fromTo: 'Du {from} au {to}', startedAt: 'Début à {time}, {place}', onahIs: 'Appartient à : {part}, {date}',
+    why: 'Pourquoi', spanDay: '{date}, de {from} à {to}', spanDays: '{from} – {to}', startedAt: 'Début à {time}, {place}', onahIs: 'Appartient à : {part}, {date}',
     newSighting: 'Nouveau début de règles', editSighting: 'Modifier le début des règles', timeRequired: 'Indiquez l’heure : elle détermine l’ona.',
     timeHint: 'L’heure du début. Si elle est inconnue, demandez à un rabbin quelle ona noter.', dateRequired: 'Choisissez une date.',
     belongs: 'Ce début appartient à : {part}, {date}.', nearBoundary: 'Cette heure est très proche du lever ou du coucher du soleil. Mieux vaut demander à un rabbin à quelle ona elle appartient.',
@@ -155,6 +158,7 @@ export const calendarStrings = defineStrings({
     undoAddResource: 'Organisme ajouté', undoEditResource: 'Organisme modifié', undoDeleteResource: 'Organisme supprimé', undoDeleteContact: 'Contact supprimé',
   },
   es: {
+    wholeDay: 'Noche y día', legendSky: 'La franja fina sobre las onot: oscura de noche, clara de día. Cambia con la puesta y la salida del sol de ese día.', gridHint: 'Las flechas pasan de un día a otro, Intro abre un día.', skippingMore: 'En este patrón el sangrado avanza un día en cada mes hebreo. Se calcula de otra manera y solo un rabino puede decir si quedó fijado.', record: 'Anotar', today: 'Hoy',
     previousMonth: 'Mes anterior', nextMonth: 'Mes siguiente', toToday: 'Ir a este mes', menu: 'Acciones', legend: 'Qué significan los colores',
     welcome: 'Le damos la bienvenida. Toque el día en que empezó el último sangrado.',
     canHefsek: 'Se puede anotar el hefsek tahará desde el {date}.', earlyArmed: 'Está abierto anotar un hefsek anticipado, desde el {date}.',
@@ -176,7 +180,7 @@ export const calendarStrings = defineStrings({
     recordSighting: 'Anotar inicio de sangrado este día', recordHefsek: 'Anotar hefsek tahará este día', recordEarlyHefsek: 'Anotar un hefsek anticipado este día',
     tooEarlyHefsek: 'El hefsek se puede anotar desde el {date}.', tooEarlySighting: 'Un nuevo sangrado se puede anotar después de la puesta de sol del {date}.',
     addNote: 'Nota', addCustom: 'Oná personalizada', addObservation: 'Pregunta, mancha o revisión', nothing: 'No hay nada anotado este día.',
-    why: 'Por qué', fromTo: 'Del {from} al {to}', startedAt: 'Empezó a las {time}, {place}', onahIs: 'Pertenece a: {part}, {date}',
+    why: 'Por qué', spanDay: '{date}, de {from} a {to}', spanDays: '{from} – {to}', startedAt: 'Empezó a las {time}, {place}', onahIs: 'Pertenece a: {part}, {date}',
     newSighting: 'Nuevo sangrado', editSighting: 'Editar sangrado', timeRequired: 'Indique la hora, porque determina la oná.',
     timeHint: 'La hora en que empezó. Si no la sabe, pregunte a un rabino qué oná anotar.', dateRequired: 'Elija una fecha.',
     belongs: 'Este sangrado pertenece a: {part}, {date}.', nearBoundary: 'La hora está muy cerca de la salida o la puesta del sol. Conviene preguntar a un rabino a qué oná pertenece.',
@@ -206,6 +210,7 @@ export const calendarStrings = defineStrings({
     undoAddResource: 'Añadir una organización', undoEditResource: 'Editar una organización', undoDeleteResource: 'Eliminar una organización', undoDeleteContact: 'Eliminar un contacto',
   },
   ru: {
+    wholeDay: 'Ночь и день', legendSky: 'Тонкая полоса над онот: тёмная ночью, светлая днём. Граница — закат и восход этого дня.', gridHint: 'Стрелки переходят между днями, Enter открывает день.', skippingMore: 'При такой закономерности начало сдвигается на один день в каждом еврейском месяце. Расчёт другой, и только раввин может сказать, установлен ли весет.', record: 'Записать', today: 'Сегодня',
     previousMonth: 'Предыдущий месяц', nextMonth: 'Следующий месяц', toToday: 'К текущему месяцу', menu: 'Действия', legend: 'Что означают цвета',
     welcome: 'Добро пожаловать. Нажмите на день, когда началось последнее кровотечение.',
     canHefsek: 'Эфсек таара можно записать с {date}.', earlyArmed: 'Открыта запись раннего эфсека, с {date}.',
@@ -227,7 +232,7 @@ export const calendarStrings = defineStrings({
     recordSighting: 'Записать начало в этот день', recordHefsek: 'Записать эфсек таара в этот день', recordEarlyHefsek: 'Записать ранний эфсек в этот день',
     tooEarlyHefsek: 'Эфсек можно записать с {date}.', tooEarlySighting: 'Новое кровотечение можно записать после заката {date}.',
     addNote: 'Заметка', addCustom: 'Своя она', addObservation: 'Вопрос, пятно или проверка', nothing: 'В этот день записей нет.',
-    why: 'Почему', fromTo: 'С {from} до {to}', startedAt: 'Началось в {time}, {place}', onahIs: 'Относится к: {part}, {date}',
+    why: 'Почему', spanDay: '{date}, {from}–{to}', spanDays: '{from} – {to}', startedAt: 'Началось в {time}, {place}', onahIs: 'Относится к: {part}, {date}',
     newSighting: 'Новое кровотечение', editSighting: 'Изменить запись', timeRequired: 'Укажите время: от него зависит она.',
     timeHint: 'Время начала. Если оно неизвестно, спросите раввина, какую ону записать.', dateRequired: 'Выберите дату.',
     belongs: 'Относится к: {part}, {date}.', nearBoundary: 'Это время очень близко к восходу или закату. Лучше спросить раввина, к какой оне оно относится.',

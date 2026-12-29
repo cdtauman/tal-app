@@ -11,6 +11,9 @@
   --line: #ddd6cc;
   --deep: #0e4a52;
   --on-deep: #ffffff;
+  /* Large areas of the main colour: top bar and status. */
+  --bar: #0e4a52;
+  --on-bar: #ffffff;
   --water: #dcebeb;
   --danger: #a4322b;
   --on-danger: #ffffff;
@@ -49,6 +52,8 @@
   --line: #2c4045;
   --deep: #86cbcb;
   --on-deep: #08272b;
+  --bar: #12414a;
+  --on-bar: #eef6f5;
   --water: #1d3a40;
   --danger: #f0958c;
   --on-danger: #3a0d09;
@@ -98,7 +103,7 @@ a { color: var(--deep); }
 .shell { min-height: 100dvh; padding-bottom: var(--nav-h); }
 .topbar {
   display: flex; align-items: center; gap: 0.25rem; padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
-  background: var(--deep); color: var(--on-deep);
+  background: var(--bar); color: var(--on-bar);
 }
 .topbar h1 { flex: 1; }
 .testing {
@@ -209,7 +214,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--deep); width: 
   width: 100%; max-width: 40rem; max-height: 92dvh; display: flex; flex-direction: column; background: var(--ground);
   border-radius: var(--r-l) var(--r-l) 0 0; animation: rise 0.2s ease-out;
 }
-@keyframes rise { from { transform: translateY(1.5rem); opacity: 0.4; } }
+@keyframes rise { from { transform: translateY(1.5rem); } }
 .sheet-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1.1rem 0.3rem; }
 .sheet-head h2 { flex: 1; }
 .sheet-body { overflow-y: auto; padding: 0.4rem 1.1rem 1.2rem; display: grid; gap: 1rem; align-content: start; }
@@ -222,7 +227,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--deep); width: 
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .dialog-actions .button { flex: 1; }
 .page { position: fixed; inset: 0; z-index: 20; background: var(--ground); display: flex; flex-direction: column; }
-.page-head { display: flex; align-items: center; gap: 0.3rem; padding: calc(0.4rem + env(safe-area-inset-top)) 0.6rem 0.4rem; background: var(--deep); color: var(--on-deep); }
+.page-head { display: flex; align-items: center; gap: 0.3rem; padding: calc(0.4rem + env(safe-area-inset-top)) 0.6rem 0.4rem; background: var(--bar); color: var(--on-bar); }
 .page-body { flex: 1; overflow-y: auto; padding: 1rem; display: grid; gap: 1.25rem; align-content: start; width: 100%; max-width: 44rem; margin-inline: auto; }
 .toast-place { position: fixed; inset-inline: 1rem; bottom: calc(var(--nav-h) + 0.7rem); z-index: 50; display: flex; justify-content: center; pointer-events: none; }
 .toast { display: flex; gap: 1rem; align-items: center; padding: 0.7rem 1.1rem; border-radius: var(--r-m); background: var(--ink); color: var(--ground); pointer-events: auto; max-width: 32rem; }

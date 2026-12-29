@@ -1,0 +1,50 @@
+import { useState } from 'preact/hooks';
+import { dayFromIso, type OnahPart } from '../../../engine/src/index.ts';
+import { newId } from '../../core/model.ts';
+import { useStore } from '../../core/store.ts';
+import { civilDateText } from '../../i18n/dates.ts';
+import { fill, texts } from '../../i18n/index.ts';
+import { calendarStrings } from '../../i18n/strings/calendar.ts';
+import { common } from '../../i18n/strings/common.ts';
+import { activeLocation, customOnahTimes } from '../../logic/calendar.ts';
+import { spanText } from '../../ui/OnahCard.tsx';
+import { Button, Field, Segmented, Sheet } from '../../ui/kit.tsx';
+import { doneToast } from './actions.tsx';
+
+export function CustomOnahEditor({ date: startDate, onClose }: { date: string; onClose: () => void }) {
+  const store = useStore();
+  const t = texts(calendarStrings);
+  const c = texts(common);
+  const [name, setName] = useState('');
+  const [date, setDate] = useState(startDate);
+  const [part, setPart] = useState<OnahPart>('night');
+
+  let span = '';
+  try {
+    const times = customOnahTimes({ id: '', date, part, name }, activeLocation(store.data));
+    span = spanText(times.from, times.to);
+  } catch {
+    // An unfinished date, or a place without sunset that day: nothing to show yet.
+  }
+  const save = (): void => {
+    store.record('addCustomOnah', (d) => { d.customOnot.push({ id: newId(), date, part, name: name.trim() }); }, date);
+    doneToast(c.saved);
+    onClose();
+  };
+  return (
+    <Sheet
+      title={t.customNew} onClose={onClose}
+      footer={<><Button kind="primary" disabled={!name.trim() || !span} onClick={save}>{c.save}</Button><Button onClick={onClose}>{c.cancel}</Button></>}
+    >
+      <p class="hint">{t.customIntro}</p>
+      <Field label={c.name} value={name} maxLength={60} data-autofocus onInput={(e) => setName(e.currentTarget.value)} />
+      <Field label={c.date} type="date" value={date} onInput={(e) => setDate(e.currentTarget.value)} />
+      <Segmented
+        label={t.customPart} value={part} onChange={setPart}
+        options={[{ value: 'night', label: c.nightOnah }, { value: 'day', label: c.dayOnah }]}
+      />
+      {part === 'night' && date && <p class="hint">{fill(t.customNight, { date: civilDateText(dayFromIso(date) - 1) })}</p>}
+      {span && <p>{span}</p>}
+    </Sheet>
+  );
+}

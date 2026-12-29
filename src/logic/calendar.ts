@@ -1,7 +1,7 @@
 /** What the month grid shows: days, words, holidays and coloured bands. No texts and no layout here. */
 import {
   civilFromDay, clockChangeOn, dayFromCivil, dayFromHebrew, dayFromIso, daysInMonth, hebrewFromDay, holidaysOn,
-  instantFromLocal, minutesFromTime, nextMonth, NoSunTimesError, onahTimes, previousMonth, sunrise, sunset, weekdayOfDay,
+  instantFromLocal, minutesFromTime, nextMonth, NoSunTimesError, onahTimes, previousMonth, sunrise, sunset, todayIn, weekdayOfDay,
   type EngineResult, type ExpectedOnah, type GeoLocation, type Holiday, type HolidayPlace, type OnahKind,
 } from '../../engine/src/index.ts';
 import type { AppData, CustomOnah, Settings } from '../core/model.ts';
@@ -76,6 +76,9 @@ const position = (m: { day: number; minutes: number }): number => m.day + m.minu
 /** The place whose sunset and sunrise apply to what is recorded; before any record, the place in settings. */
 export const activeLocation = (data: AppData): GeoLocation =>
   data.cycles[data.cycles.length - 1]?.location ?? data.settings.location;
+
+/** Today by the clock of that place, not of the phone. */
+export const todayHere = (data: AppData): number => todayIn(activeLocation(data).tz);
 
 export function customOnahTimes(o: CustomOnah, location: GeoLocation) {
   return onahTimes(dayFromIso(o.date), o.part, location);

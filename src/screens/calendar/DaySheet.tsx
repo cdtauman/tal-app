@@ -1,0 +1,152 @@
+/** Everything about one day, and everything that can be recorded on it. */
+import { checkHefsek, dayFromIso, isoFromDay, onahDay, onahOfTime, onahPart } from '../../../engine/src/index.ts';
+import { newId, type CheckMark, type StoredCycle } from '../../core/model.ts';
+import { useStore } from '../../core/store.ts';
+import { civilDateText, hebrewOfDay, weekdayText } from '../../i18n/dates.ts';
+import { fill, texts } from '../../i18n/index.ts';
+import { calendarStrings } from '../../i18n/strings/calendar.ts';
+import { common } from '../../i18n/strings/common.ts';
+import { activeLocation, bandsOnDay, cleanDayNumber, customOnahTimes, dayInfo, todayHere, type Band } from '../../logic/calendar.ts';
+import { partName } from '../../logic/explain.ts';
+import { CustomOnahCard, OnahCard } from '../../ui/OnahCard.tsx';
+import { Button, Checkbox, IconButton, Row, Sheet } from '../../ui/kit.tsx';
+import { observationName } from '../vestot/ObservationEditor.tsx';
+import { deleteCustomOnah, deleteHefsek, deleteSighting, recordHefsek, shownDate } from './actions.tsx';
+import type { Opened } from './CalendarScreen.tsx';
+import { holidayText, wordText } from './MonthGrid.tsx';
+import { SunLine } from './SightingForm.tsx';
+
+function SightingRecord({ cycle, open }: { cycle: StoredCycle; open: (o: Opened) => void }) {
+  const t = texts(calendarStrings);
+  const c = texts(common);
+  const onah = onahOfTime(dayFromIso(cycle.date), cycle.time, cycle.location);
+  const day = onahDay(onah);
+  return (
+    <article class="record">
+      <div class="row-text">
+        <strong>{c.sighting}</strong>
+        <span>{fill(t.startedAt, { time: cycle.time, place: cycle.location.name })}</span>
+        <span class="row-value">{fill(t.onahIs, { part: partName(onahPart(onah)), date: hebrewOfDay(day) })}</span>
+        {cycle.birth && <span class="row-value">{c.birth}</span>}
+        {cycle.note && <p class="record-note">{cycle.note}</p>}
+      </div>
+      <IconButton icon="pencil" label={t.editSighting} onClick={() => open({ type: 'editSighting', id: cycle.id })} />
+      <IconButton icon="trash" label={`${c.delete}: ${c.sighting}`} onClick={() => void deleteSighting(cycle)} />
+    </article>
+  );
+}
+
+function Checks({ day }: { day: number }) {
+  const store = useStore();
+  const t = texts(calendarStrings);
+  const date = isoFromDay(day);
+  const future = day > todayHere(store.data);
+  const set = (time: CheckMark['time'], on: boolean): void =>
+    store.record('markCheck', (d) => {
+      d.checks = d.checks.filter((x) => x.date !== date || x.time !== time);
+      if (on) d.checks.push({ id: newId(), date, time });
+    }, date);
+  return (
+    <div class="rows">
+      {(['morning', 'afternoon'] as const).map((time) => (
+        <Checkbox
+          key={time} label={time === 'morning' ? t.checkMorning : t.checkAfternoon} disabled={future}
+          checked={store.data.checks.some((x) => x.date === date && x.time === time)} onChange={(on) => set(time, on)}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function DaySheet({ day, bands, early, open, onClose }: {
+  day: number; bands: readonly Band[];
+  /** A hefsek before the customary day was confirmed on this visit. */
+  early: boolean;
+  open: (o: Opened) => void;
+  onClose: () => void;
+}) {
+  const store = useStore();
+  const { data, result } = store;
+  const t = texts(calendarStrings);
+  const c = texts(common);
+  const date = isoFromDay(day);
+  const info = dayInfo(day, data, result);
+  const clean = cleanDayNumber(day, result);
+  const sightings = data.cycles.filter((x) => x.date === date);
+  const withHefsek = data.cycles.find((x) => x.hefsek?.date === date);
+  const onot = bandsOnDay(bands, day);
+  const notes = data.notes.filter((n) => n.date === date);
+  const observations = data.observations.filter((o) => o.date === date);
+  const { next } = result;
+  const facts = [...info.words.filter((w) => w !== 'sighting' && w !== 'hefsek' && w !== 'hefsekPossible').map(wordText),
+    ...info.holidays.map((h) => holidayText(h, data.settings.holidays === 'both'))];
+
+  let main: preact.ComponentChildren = null;
+  if (store.calculation.error) main = null;
+  else if (next.action === 'hefsek') {
+    const check = checkHefsek(result, day);
+    main = check === 'ok' || (check === 'needsOverride' && early)
+      ? (
+        <Button kind="primary" icon="plus" onClick={() => void recordHefsek(day, early).then((ok) => ok && onClose())}>
+          {check === 'ok' ? t.recordHefsek : t.recordEarlyHefsek}
+        </Button>
+      )
+      : <p class="hint">{fill(t.tooEarlyHefsek, { date: shownDate(early ? next.earliestWithOverride : next.earliestDay) })}</p>;
+  } else if (next.afterSunsetOf === null || day >= next.afterSunsetOf) {
+    main = <Button kind="primary" icon="plus" onClick={() => open({ type: 'newSighting', day })}>{t.recordSighting}</Button>;
+  } else main = <p class="hint">{fill(t.tooEarlySighting, { date: shownDate(next.afterSunsetOf) })}</p>;
+
+  const empty = sightings.length + onot.length + notes.length + observations.length === 0 && !withHefsek && clean === null && facts.length === 0;
+  return (
+    <Sheet title={`${weekdayText(day)}, ${civilDateText(day)}`} onClose={onClose}>
+      <div>
+        <p class="day-hebrew">{hebrewOfDay(day)}</p>
+        <SunLine date={date} location={activeLocation(data)} />
+        {facts.length > 0 && <p>{facts.join(', ')}</p>}
+        {clean !== null && <p>{fill(t.cleanDay, { n: clean })}</p>}
+      </div>
+      {main}
+      {sightings.map((x) => <SightingRecord key={x.id} cycle={x} open={open} />)}
+      {withHefsek && (
+        <article class="record">
+          <div class="row-text"><strong>{c.hefsek}</strong></div>
+          <IconButton icon="pencil" label={t.editHefsek} onClick={() => open({ type: 'editHefsek', id: withHefsek.id })} />
+          <IconButton icon="trash" label={`${c.delete}: ${c.hefsek}`} onClick={() => void deleteHefsek(withHefsek)} />
+        </article>
+      )}
+      {clean !== null && <Checks day={day} />}
+      {onot.length > 0 && (
+        <div class="rows">
+          {onot.map((b) => {
+            if (b.onah) return <OnahCard key={`${b.kind}${b.start}`} onah={b.onah} open={onot.length === 1} />;
+            const custom = b.custom!;
+            const times = customOnahTimes(custom, activeLocation(data));
+            return (
+              <CustomOnahCard key={custom.id} onah={custom} from={times.from} to={times.to}>
+                <IconButton icon="trash" label={`${c.delete}: ${custom.name}`} onClick={() => void deleteCustomOnah(custom.id)} />
+              </CustomOnahCard>
+            );
+          })}
+        </div>
+      )}
+      {notes.length + observations.length > 0 && (
+        <div class="rows">
+          {notes.map((n) => <Row key={n.id} icon="pencil" title={n.text} value={c.note} onClick={() => open({ type: 'note', id: n.id, day })} />)}
+          {observations.map((o) => (
+            <Row
+              key={o.id} icon="info" title={o.text || observationName(o.type)}
+              value={o.answered ? `${observationName(o.type)}, ${t.obsAnswered}` : observationName(o.type)}
+              onClick={() => open({ type: 'observation', id: o.id, day })}
+            />
+          ))}
+        </div>
+      )}
+      {empty && <p class="hint">{t.nothing}</p>}
+      <div class="button-row">
+        <Button icon="plus" onClick={() => open({ type: 'note', day })}>{t.addNote}</Button>
+        <Button icon="plus" onClick={() => open({ type: 'observation', day })}>{t.addObservation}</Button>
+        <Button icon="plus" onClick={() => open({ type: 'custom', day })}>{t.addCustom}</Button>
+      </div>
+    </Sheet>
+  );
+}

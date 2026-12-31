@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { dayFromIso, minhagById } from '../engine/src/index.ts';
 import { computeHistory } from '../src/core/history.ts';
 import { DEFAULT_LOCATION, emptyData, type AppData, type StoredCycle } from '../src/core/model.ts';
+import { momentBrief } from '../src/i18n/dates.ts';
 import { calendarFile, history, historyCsv, partnerMessage, readDate, readHistory, readTime, summary } from '../src/logic/exports.ts';
 
 const today = dayFromIso('2026-12-29');
@@ -125,4 +126,20 @@ test('while no custom is chosen, the summary says so and shows no values', () =>
   Object.assign(data.settings, { minhagPending: true, manualMode: true });
   const text = summary(data, run(data), today, { range: all, notes: false, questions: false }, 'text');
   assert.match(text, /מנהג: עוד לא נבחר\n\n/);
+});
+
+test('each onah in the message ends when it really ends, also when two begin together', () => {
+  // By this custom a whole day of onah beinonit and the night of the day of the month begin at the same sunset.
+  const data = emptyData('he', structuredClone(minhagById('belz').settings));
+  data.cycles = [{
+    id: 'a', date: '2026-12-06', time: '01:30', location: DEFAULT_LOCATION, decisions: [], hefsek: { id: 'ha', date: '2026-12-17' },
+  }];
+  const result = run(data);
+  const together = result.expected.filter((x) => result.expected.some((y) => y !== x && y.from.instant === x.from.instant && y.last !== x.last));
+  assert.equal(together.length, 2);
+  for (const discreet of [true, false]) {
+    const text = partnerMessage(data, result, today, { hefsek: false, immersion: false, onot: true, discreet });
+    for (const x of result.expected) assert.ok(text.includes(`${momentBrief(x.from, 'he')} עד ${momentBrief(x.to, 'he')}`) || x.from.day === x.to.day, text);
+    assert.equal(new Set(text.split('\n')).size, text.split('\n').length, text);
+  }
 });

@@ -410,6 +410,7 @@ interface Entry {
   day?: number;
   from?: number;
   to?: number;
+  onah?: ExpectedOnah;
 }
 
 function entries(data: Data, result: EngineResult, today: number, o: ShareChoice, reader: Reader, lang: Lang): Entry[] {
@@ -427,7 +428,7 @@ function entries(data: Data, result: EngineResult, today: number, o: ShareChoice
       // Two causes for the same onah are one entry in a calendar.
       if (x.to.day < today || seen.has(key)) continue;
       seen.add(key);
-      out.push({ key, title: o.discreet ? word('onah', data, true, reader, lang) : onahName(x, lang), from: x.from.instant, to: x.to.instant });
+      out.push({ key, title: o.discreet ? word('onah', data, true, reader, lang) : onahName(x, lang), from: x.from.instant, to: x.to.instant, onah: x });
     }
   }
   return out;
@@ -471,7 +472,6 @@ export function partnerMessage(
   return entries(data, result, today, o, reader, lang).map((e) => {
     if (e.key === 'hefsek') return fill(t.partnerHefsek, { word: e.title, date: civilDateText(e.day!, lang) });
     if (e.key === 'immersion') return fill(t.partnerImmersion, { word: e.title, date: civilDateText(e.day!, lang) });
-    const onah = result.expected.find((x) => x.from.instant === e.from)!;
-    return fill(t.partnerOnah, { word: e.title, span: span(onah, lang, true) });
+    return fill(t.partnerOnah, { word: e.title, span: span(e.onah!, lang, true) });
   }).join('\n');
 }

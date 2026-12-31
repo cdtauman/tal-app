@@ -5,7 +5,7 @@ import { BLOCKING, historyProblems, pastImmersions } from '../src/core/history.t
 import { emptyData, toEvents, type AppData } from '../src/core/model.ts';
 import {
   allBands, allPassed, bandsOnDay, cleanDayNumber, coveredMonths, dayInfo, headline, holidayPlace, isFuture, monthOfDay, monthRange, monthWeeks,
-  shiftMonth, startOfPart, weekBands,
+  gridNote, separations, shiftMonth, startOfPart, weekBands,
 } from '../src/logic/calendar.ts';
 import { sightingDateText } from '../src/logic/explain.ts';
 
@@ -49,7 +49,7 @@ test('niddah runs from the sighting to sunset of the hefsek, and the clean days 
   assert.equal(Math.floor(clean!.end), dayFromIso('2026-08-18'));
   const open = bands.filter((b) => b.kind === 'niddah')[2]!;
   assert.equal(open.end, dayFromIso('2026-10-02'));
-  assert.equal(bands.filter((b) => b.onah).length, result.expected.length);
+  assert.equal(bands.flatMap((b) => b.separation?.onot ?? []).length, result.expected.length);
 });
 
 test('bands in one lane never overlap', () => {
@@ -63,6 +63,40 @@ test('bands in one lane never overlap', () => {
     }
     assert.ok(lanes.every((b) => b.from >= 0 && b.to <= 7 && b.to > b.from));
   }
+});
+
+test('times of separation are joined only where nothing is between them, and no onah is lost', () => {
+  for (const [date, time, hefsek] of [['2026-12-06', '01:30', '2026-12-17'], ['2026-12-06', '10:00', '2026-12-17'], ['2026-11-26', '20:00', '2026-12-02']] as const) {
+    for (const id of ['willig', 'forst', 'chabad1', 'belz', 'ger', 'satmar', 'ovadiaYosef', 'bukharian'] as const) {
+      const data = sample();
+      data.settings.rules = structuredClone(minhagById(id).settings);
+      data.cycles[2]!.hefsek = { id: 'hc', date: '2026-10-04' };
+      data.cycles.push({ id: 'z', date, time, location: beitShemesh, decisions: [], hefsek: { id: 'hz', date: hefsek } });
+      const { expected } = compute(toEvents(data.cycles), data.settings.rules);
+      const joined = separations(expected);
+      // Exactly the same nights and days, before and after.
+      const halves = (list: readonly { first: number; last: number }[]) =>
+        [...new Set(list.flatMap((x) => Array.from({ length: x.last - x.first + 1 }, (_, i) => x.first + i)))].sort((a, b) => a - b);
+      assert.deepEqual(halves(joined), halves(expected));
+      assert.equal(joined.flatMap((s) => s.onot).length, expected.length);
+      joined.forEach((s, i) => {
+        assert.equal(s.from.instant, Math.min(...s.onot.map((o) => o.from.instant)));
+        assert.equal(s.to.instant, Math.max(...s.onot.map((o) => o.to.instant)));
+        if (i > 0) assert.ok(s.first > joined[i - 1]!.last + 1);
+      });
+    }
+  }
+});
+
+test('a day in the grid has one thing written on it, and a long holiday is written on its first day', () => {
+  const data = sample();
+  const result = compute(toEvents(data.cycles), data.settings.rules);
+  const info = (date: string) => dayInfo(dayFromIso(date), data, result);
+  assert.deepEqual(gridNote(info('2026-08-11'), info('2026-08-10')), { word: 'hefsek' });
+  const first = gridNote(info('2026-12-05'), info('2026-12-04'));
+  assert.ok(first && 'holiday' in first);
+  assert.equal(gridNote(info('2026-12-07'), info('2026-12-06')), null);
+  assert.equal(gridNote(info('2026-10-25'), info('2026-10-24')), null);
 });
 
 test('a day says what happened on it', () => {
@@ -79,7 +113,7 @@ test('a day says what happened on it', () => {
   assert.equal(cleanDayNumber(dayFromIso('2026-10-05'), after), 1);
   assert.equal(cleanDayNumber(dayFromIso('2026-10-12'), after), null);
   const night = after.expected[0]!;
-  assert.ok(bandsOnDay(allBands(data, after, 0), night.from.day).some((b) => b.onah === night));
+  assert.ok(bandsOnDay(allBands(data, after, 0), night.from.day).some((b) => b.separation?.onot.includes(night)));
 });
 
 test('holidays follow the place unless chosen, and the future is judged by the clock of the place', () => {

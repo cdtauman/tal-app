@@ -1,6 +1,6 @@
 /** Dates in words: civil and Hebrew, in the interface language. */
 import {
-  dayFromIso, hebrewFromDay, isLeapYear, timeFromMinutes, weekdayOfDay, type HebrewDate, type LocalMoment,
+  dayFromIso, hebrewFromDay, isLeapYear, timeFromMinutes, type HebrewDate, type LocalMoment,
 } from '../../engine/src/index.ts';
 import type { Lang } from '../core/model.ts';
 import { currentLang, languageInfo } from './index.ts';
@@ -99,11 +99,10 @@ export const timeText = (m: LocalMoment): string => timeFromMinutes(m.minutes);
 export const momentLong = (m: LocalMoment, lang: Lang = currentLang()): string =>
   `${weekdayText(m.day, lang)} ${momentText(m, lang)}`;
 
-/** ו׳ 5.9, 19:03. Without the year, for lists of what is near. */
+/** יום שישי, 5 בספטמבר. Without the year, for what is near. */
+export const dayBrief = (day: number, lang: Lang = currentLang()): string => `${weekdayText(day, lang)}, ${civilDateNoYear(day, lang)}`;
+/** יום שישי, 5 בספטמבר, 19:03 */
 export const momentBrief = (m: LocalMoment, lang: Lang = currentLang()): string => `${dayBrief(m.day, lang)}, ${timeText(m)}`;
-/** ו׳ 5.9 */
-export const dayBrief = (day: number, lang: Lang = currentLang()): string =>
-  `${weekdayShort(weekdayOfDay(day), lang)} ${format(lang, 'brief', { day: 'numeric', month: 'numeric' }).format(at(day))}`;
 
 /** A date by the calendar the user chose to see. */
 export const dateBy = (day: number, calendar: 'civil' | 'hebrew', lang: Lang = currentLang()): string =>

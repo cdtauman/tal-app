@@ -3,7 +3,7 @@ import {
   civilFromDay, clockChangeOn, dayFromCivil, dayFromHebrew, dayFromIso, daysInMonth, hebrewFromDay, holidaysOn,
   instantFromLocal, minutesFromTime, nextMonth, NoSunTimesError, onahIndex, onahOfTime, onahTimes, previousMonth, sunrise, sunset,
   timeFromMinutes, todayIn, weekdayOfDay,
-  type EngineResult, type ExpectedOnah, type GeoLocation, type Holiday, type HolidayPlace, type OnahKind,
+  type EngineResult, type ExpectedOnah, type GeoLocation, type Holiday, type HolidayPlace, type LocalMoment, type OnahIndex,
 } from '../../engine/src/index.ts';
 import type { AppData, CustomOnah, PartOfDay, Settings } from '../core/model.ts';
 
@@ -61,14 +61,36 @@ export function holidayPlace(settings: Settings): HolidayPlace {
   return settings.location.tz === 'Asia/Jerusalem' ? 'israel' : 'diaspora';
 }
 
-export type BandKind = 'niddah' | 'clean' | OnahKind | 'orZarua' | 'custom';
+/** Onot that follow each other without a gap, or overlap, are one time from its beginning to its end. */
+export interface Separation {
+  from: LocalMoment;
+  to: LocalMoment;
+  first: OnahIndex;
+  last: OnahIndex;
+  onot: ExpectedOnah[];
+}
+
+export function separations(onot: readonly ExpectedOnah[]): Separation[] {
+  const out: Separation[] = [];
+  for (const o of [...onot].sort((a, b) => a.first - b.first || a.last - b.last)) {
+    const open = out[out.length - 1];
+    if (!open || o.first > open.last + 1) out.push({ from: o.from, to: o.to, first: o.first, last: o.last, onot: [o] });
+    else {
+      open.onot.push(o);
+      if (o.last > open.last) Object.assign(open, { last: o.last, to: o.to });
+    }
+  }
+  return out;
+}
+
+export type BandKind = 'niddah' | 'clean' | 'separation' | 'custom';
 
 export interface Band {
   kind: BandKind;
   /** Position in days: 20700.5 is noon of day 20700. */
   start: number;
   end: number;
-  onah?: ExpectedOnah;
+  separation?: Separation;
   custom?: CustomOnah;
   /** No hefsek was recorded yet: it is drawn up to today, and its end is not known. */
   ongoing?: boolean;
@@ -115,9 +137,7 @@ export function allBands(data: AppData, result: EngineResult, today: number): Ba
     out.push({ kind: 'niddah', start: started, end: hefsek });
     out.push({ kind: 'clean', start: hefsek, end: Math.min(cleanEnd, nextStart) });
   });
-  for (const o of result.expected) {
-    out.push({ kind: o.orZarua ? 'orZarua' : o.kind, start: position(o.from), end: position(o.to), onah: o });
-  }
+  for (const s of separations(result.expected)) out.push({ kind: 'separation', start: position(s.from), end: position(s.to), separation: s });
   for (const custom of data.customOnot) {
     try {
       const t = customOnahTimes(custom, place);
@@ -139,7 +159,7 @@ export interface PlacedBand extends Band {
   continuesAfter: boolean;
 }
 
-/** Bands of one week. Onot get a lane each, so that none hides another; niddah and clean days are a background. */
+/** Bands of one week. Times that overlap get a lane each, so that none hides another; niddah and clean days are a background. */
 export function weekBands(bands: readonly Band[], firstDay: number): { background: PlacedBand[]; lanes: PlacedBand[]; laneCount: number } {
   const place = (b: Band, lane: number): PlacedBand => ({
     ...b,
@@ -211,6 +231,17 @@ export function dayInfo(day: number, data: AppData, result: EngineResult, earlie
     hasObservation: data.observations.some((o) => dayFromIso(o.date) === day),
     sun,
   };
+}
+
+/** Most telling first: a day in the grid has room for one word, and the day itself says everything. */
+const GRID_WORDS: readonly DayWord[] = ['sighting', 'hefsek', 'immersion', 'immersionPostponed', 'mikvehClosed', 'hefsekPossible', 'ongoing'];
+
+/** The one thing written on a day in the grid. A holiday of several days is written on its first. */
+export function gridNote(d: DayInfo, before: DayInfo | undefined): { word: DayWord } | { holiday: Holiday } | null {
+  const word = GRID_WORDS.find((w) => d.words.includes(w));
+  if (word) return { word };
+  const holiday = d.holidays.find((h) => !before?.holidays.some((x) => x.key === h.key));
+  return holiday ? { holiday } : null;
 }
 
 /** What the top of the calendar says. */

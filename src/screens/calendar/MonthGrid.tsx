@@ -1,17 +1,15 @@
-/** The month: seven columns, with the night and the day of every date drawn to scale. */
+/** The month: seven columns, with the times of separation drawn to scale. */
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { civilFromDay, hebrewFromDay, timeFromMinutes, weekdayOfDay, type EngineResult } from '../../../engine/src/index.ts';
 import type { AppData } from '../../core/model.ts';
-import { civilDateText, hebrewDayText, hebrewMonthName, hebrewOfDay, weekdayShort, weekdayText } from '../../i18n/dates.ts';
+import { civilDateText, hebrewDayText, hebrewOfDay, weekdayShort, weekdayText } from '../../i18n/dates.ts';
 import { currentLang, languageInfo, texts } from '../../i18n/index.ts';
 import { calendarStrings, holidayStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
 import {
-  bandsOnDay, dayInfo, monthRange, monthWeeks, weekBands, type Band, type DayInfo, type DayWord, type MonthRef, type PlacedBand,
+  bandsOnDay, dayInfo, gridNote, monthRange, monthWeeks, weekBands, type Band, type DayInfo, type DayWord, type MonthRef, type PlacedBand,
 } from '../../logic/calendar.ts';
-import { kindLetter, kindName } from '../../logic/explain.ts';
 import { Icon } from '../../ui/icons.tsx';
-import { KindMark } from '../../ui/OnahCard.tsx';
 
 export function wordText(word: DayWord): string {
   return texts(calendarStrings)[`word${word[0]!.toUpperCase()}${word.slice(1)}` as `word${Capitalize<DayWord>}`];
@@ -23,24 +21,7 @@ export function holidayText(h: DayInfo['holidays'][number], markAbroad: boolean)
 }
 
 export function bandName(b: Band): string {
-  const c = texts(common);
-  if (b.kind === 'custom') return b.custom!.name;
-  if (b.kind === 'orZarua') return c.orZarua;
-  if (b.kind === 'niddah' || b.kind === 'clean') return c[b.kind];
-  return kindName(b.kind);
-}
-
-/** Night and day of a week as one gradient. The short blend stands for twilight. */
-function skyGradient(days: readonly DayInfo[], rtl: boolean): string {
-  const stops: string[] = ['var(--sky-night) 0%'];
-  const at = (x: number): string => `${((x / 7) * 100).toFixed(2)}%`;
-  days.forEach((d, i) => {
-    if (!d.sun) return;
-    const { rise, set } = d.sun;
-    stops.push(`var(--sky-night) ${at(i + rise - 0.03)}`, `var(--sky-day) ${at(i + rise + 0.03)}`);
-    stops.push(`var(--sky-day) ${at(i + set - 0.03)}`, `var(--sky-night) ${at(i + set + 0.03)}`);
-  });
-  return `linear-gradient(to ${rtl ? 'left' : 'right'}, ${stops.join(', ')}, var(--sky-night) 100%)`;
+  return b.kind === 'custom' ? b.custom!.name : texts(common)[b.kind];
 }
 
 const percent = (x: number): string => `${((x / 7) * 100).toFixed(3)}%`;
@@ -57,11 +38,11 @@ function BandBar({ b }: { b: PlacedBand }) {
   const wide = b.to - b.from > 0.9;
   return (
     <span
-      class={`band k-${b.kind} ${b.kind === 'orZarua' ? 'mark-orZarua' : ''} ${b.continuesBefore ? 'goes-before' : ''} ${b.continuesAfter ? 'goes-after' : ''}`}
+      class={`band k-${b.kind} ${b.continuesBefore ? 'goes-before' : ''} ${b.continuesAfter ? 'goes-after' : ''}`}
       style={{ ...placed(b), '--lane': String(b.lane) }}
     >
       {!b.continuesBefore && wide && <span class="band-time">{edgeTime(b.start)}</span>}
-      <b>{kindLetter(b.kind as Exclude<Band['kind'], 'niddah' | 'clean'>)}</b>
+      {wide && <b>{bandName(b)}</b>}
       {!b.continuesAfter && wide && <span class="band-time">{edgeTime(b.end)}</span>}
     </span>
   );
@@ -133,19 +114,19 @@ export function MonthGrid({ month, today, cursor, data, result, bands, immersion
       <div class="weekdays" aria-hidden="true">
         {[0, 1, 2, 3, 4, 5, 6].map((d) => <span key={d}>{weekdayShort(d, lang)}</span>)}
       </div>
-      {weeks.map((days) => {
+      {weeks.map((days, w) => {
         const { background, lanes, laneCount } = weekBands(bands, days[0]!.day);
         return (
           <div class="week" key={days[0]!.day} style={{ '--lanes': String(laneCount) }}>
             {background.map((b) => <span key={`${b.kind}${b.start}`} class={`wash wash-${b.kind}${b.ongoing && !b.continuesAfter ? ' is-ongoing' : ''}`} style={{ ...placed(b), ...fade(b) }} />)}
-            {days.map((d) => {
+            {days.map((d, i) => {
               const h = hebrewFromDay(d.day);
               const civil = civilFromDay(d.day);
               const hebrew = hebrewDayText(h.day, lang);
               const main = month.calendar === 'hebrew' ? hebrew : String(civil.day);
               const second = month.calendar === 'hebrew' ? String(civil.day) : hebrew;
-              const newMonth = month.calendar === 'civil' && h.day === 1 ? hebrewMonthName(h.year, h.month, lang) : null;
               const outside = d.day < first || d.day > last;
+              const written = gridNote(d, days[i - 1] ?? weeks[w - 1]?.[6]);
               return (
                 <button
                   key={d.day} type="button" data-day={d.day} tabIndex={d.day === cursor ? 0 : -1} aria-label={label(d)}
@@ -157,24 +138,20 @@ export function MonthGrid({ month, today, cursor, data, result, bands, immersion
                     <span class="day-main">{main}</span>
                     <span class="day-second">{second}</span>
                   </span>
-                  {newMonth && <span class="day-month">{newMonth}</span>}
                   {/* A sign and not the word, which anyone who glances at the screen could read. The legend and the day explain it. */}
-                  {d.words.map((w) => (w === 'ovulation'
-                    ? <span key={w} class="day-star"><Icon name="star" size={16} /></span>
-                    : <span key={w} class={`day-word word-${w}`}>{wordText(w)}</span>))}
-                  {d.holidays.map((x) => (
-                    <span key={x.key} class="day-holiday">{holidayText(x, false)}</span>
-                  ))}
+                  {d.words.includes('ovulation') && <span class="day-star"><Icon name="star" size={16} /></span>}
+                  {written && ('word' in written
+                    ? <span class={`day-word word-${written.word}`}>{wordText(written.word)}</span>
+                    : <span class="day-holiday">{holidayText(written.holiday, false)}</span>)}
                   {(d.hasNote || d.hasObservation) && (
                     <span class="day-marks">
-                      {d.hasNote && <KindMark kind="note" />}
-                      {d.hasObservation && <span class="mark k-note">?</span>}
+                      {d.hasNote && <span class="mark">{texts(common).letterNote}</span>}
+                      {d.hasObservation && <span class="mark">?</span>}
                     </span>
                   )}
                 </button>
               );
             })}
-            {laneCount > 0 && <span class="sky" style={{ background: skyGradient(days, rtl) }} />}
             {lanes.map((b) => <BandBar key={`${b.kind}${b.start}${b.custom?.id ?? ''}`} b={b} />)}
           </div>
         );

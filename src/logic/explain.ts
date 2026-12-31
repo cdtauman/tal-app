@@ -16,16 +16,6 @@ export const partName = (part: OnahPart, lang: Lang = currentLang()): string =>
 export const cycleTime = (c: Pick<StoredCycle, 'time' | 'partOnly'>, lang: Lang = currentLang()): string =>
   (c.partOnly ? texts(calendarStrings, lang).timeUnknown : c.time);
 
-/** The sign that stands for a kind of onah next to its colour. */
-export function kindLetter(kind: OnahKind | 'orZarua' | 'custom' | 'note', lang: Lang = currentLang()): string {
-  const c = texts(common, lang);
-  const letters = {
-    onahBeinonit: c.letterOnahBeinonit, dayOfMonth: c.letterDayOfMonth, interval: c.letterInterval, fixed: c.letterFixed,
-    orZarua: c.letterOrZarua, custom: c.letterCustom, note: c.letterNote,
-  };
-  return letters[kind];
-}
-
 export function patternText(p: FixedPattern, lang: Lang = currentLang()): string {
   const t = texts(explainStrings, lang);
   const c = texts(common, lang);

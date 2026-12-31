@@ -9,7 +9,7 @@ import { common } from '../../i18n/strings/common.ts';
 import { vestotStrings } from '../../i18n/strings/vestot.ts';
 import { activeLocation, allPassed, customOnahTimes, todayHere } from '../../logic/calendar.ts';
 import { kindName, patternText, sightingDateText } from '../../logic/explain.ts';
-import { CustomOnahCard, KindMark, OnahCard } from '../../ui/OnahCard.tsx';
+import { CustomOnahCard, OnahCard } from '../../ui/OnahCard.tsx';
 import { Button, confirmAction, Empty, IconButton, Notice, Section, Toggle } from '../../ui/kit.tsx';
 import { deleteCustomOnah, doneToast } from '../calendar/actions.tsx';
 import { CustomOnahEditor } from '../calendar/CustomOnahEditor.tsx';
@@ -23,7 +23,7 @@ function KindSection({ kind, onot, open }: { kind: OnahKind; onot: readonly Expe
   const { fixed, cycles } = store.result;
   return (
     <section class="section">
-      <h2 class="kind-title"><KindMark kind={kind} />{kindName(kind)}</h2>
+      <h2>{kindName(kind)}</h2>
       {kind === 'fixed' && fixed && (
         <p>
           {fill(t.fixedState, {
@@ -35,7 +35,7 @@ function KindSection({ kind, onot, open }: { kind: OnahKind; onot: readonly Expe
       {onot.length > 0 && (
         <div class="rows">
           {onot.map((o) => (
-            <OnahCard key={`${o.orZarua}${o.first}${open}`} onah={o} open={open} passed={o.to.day < today} grouped />
+            <OnahCard key={`${o.orZarua}${o.first}${open}`} onah={o} open={open} passed={o.to.day < today} />
           ))}
         </div>
       )}
@@ -95,7 +95,7 @@ export function OnotView() {
       <div class="rows"><Toggle label={t.showDetails} checked={details} onChange={setDetails} /></div>
       {KINDS.filter(filled).map((kind) => <KindSection key={kind} kind={kind} open={details} onot={result.expected.filter((o) => o.kind === kind)} />)}
       <section class="section">
-        {data.customOnot.length > 0 && <h2 class="kind-title"><KindMark kind="custom" />{c.custom}</h2>}
+        {data.customOnot.length > 0 && <h2>{c.custom}</h2>}
         {data.customOnot.length > 0 && (
           <div class="rows">
             {data.customOnot.map((o) => {

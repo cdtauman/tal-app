@@ -4,8 +4,9 @@ import {
   sunset, timeFromMinutes, type EngineResult, type ExpectedOnah, type GeoLocation, type OnahIndex,
 } from '../../engine/src/index.ts';
 import type { AppData, DiscreetTerm, Lang, ReminderSettings, ReminderSlot, ReminderTime } from '../core/model.ts';
-import { civilDateText, momentText, weekdayText } from '../i18n/dates.ts';
+import { civilDateText, dayBrief, momentBrief, timeText, weekdayText } from '../i18n/dates.ts';
 import { fill, texts } from '../i18n/index.ts';
+import { calendarStrings } from '../i18n/strings/calendar.ts';
 import { common } from '../i18n/strings/common.ts';
 import { reminderTexts } from '../i18n/strings/reminders.ts';
 import type { ScheduledReminder } from '../platform/platform.ts';
@@ -207,12 +208,15 @@ class Planner {
   private onah(key: string, first: OnahIndex, o: Pick<ExpectedOnah, 'from' | 'to'>, title: string, part: string, place: GeoLocation): void {
     // After travelling, these hours are not the ones on her phone, so the place they belong to is named.
     const clock = place.tz === this.here.tz ? '' : ` (${place.name})`;
-    const span = { from: momentText(o.from, this.lang), to: momentText(o.to, this.lang) + clock };
+    const c = texts(calendarStrings, this.lang);
+    const span = (o.from.day === o.to.day
+      ? fill(c.spanDay, { date: dayBrief(o.from.day, this.lang), from: timeText(o.from), to: timeText(o.to) })
+      : fill(c.spanDays, { from: momentBrief(o.from, this.lang), to: momentBrief(o.to, this.lang) })) + clock;
     const slot = onahPart(first) === 'night' ? 'onahFromSunset' : 'onahFromSunrise';
     // The text names the dates themselves, so it is right whenever it comes.
     const day = onahDay(first) - 1;
     this.add('onah', key, day, this.at(day, slot, place),
-      () => this.message('onah', title, fill(this.t.onahBody, { part, ...span }), fill(this.t.span, span)), { deadline: o.from.instant });
+      () => this.message('onah', title, fill(this.t.onahBody, { part, span }), `${span}.`), { deadline: o.from.instant });
   }
 
   onot(): void {

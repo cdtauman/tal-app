@@ -22,7 +22,7 @@ export function CustomOnahEditor({ date: startDate, onClose }: { date: string; o
   let span = '';
   try {
     const times = customOnahTimes({ id: '', date, part, name }, activeLocation(store.data));
-    span = spanText(times.from, times.to);
+    span = spanText(times);
   } catch {
     // An unfinished date, or a place without sunset that day: nothing to show yet.
   }

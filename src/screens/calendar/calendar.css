@@ -19,17 +19,16 @@
 .month-title p { color: var(--muted); font-size: 0.82rem; line-height: 1.3; }
 [dir='rtl'] .turn-on svg, [dir='ltr'] .turn-back svg { transform: scaleX(-1); }
 
-/* The month: every week is one surface, and its nights and days are drawn to scale. ----------------- */
+/* The month: every week is one surface, with the times of separation drawn to scale. ----------------- */
 .month { max-width: 64rem; margin-inline: auto; border-block: 1px solid var(--line); background: var(--surface); container-type: inline-size; overflow-x: clip; }
 .weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; color: var(--muted); font-size: 0.82rem; padding-block: 0.3rem; }
 .week {
   --lane-h: 1.35rem;
-  /* The strip of nights and days closes the week, and the onot stand on it. */
-  --sky-h: calc(min(1, var(--lanes)) * 0.55rem + var(--lanes) * var(--lane-h));
+  --bands-h: calc(min(1, var(--lanes)) * 0.3rem + var(--lanes) * var(--lane-h));
   position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line);
 }
 .day {
-  position: relative; z-index: 1; min-width: 0; min-height: calc(3.6rem + var(--sky-h)); padding: 0.25rem 0.2rem calc(var(--sky-h) + 0.25rem);
+  position: relative; z-index: 1; min-width: 0; min-height: calc(3.6rem + var(--bands-h)); padding: 0.25rem 0.2rem calc(var(--bands-h) + 0.25rem);
   display: flex; flex-direction: column; gap: 0.1rem; text-align: start; line-height: 1.15;
 }
 .day + .day { border-inline-start: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
@@ -44,28 +43,26 @@
 .is-outside .day-main { color: var(--muted); font-weight: 500; }
 .day[aria-current='date'] .day-main { background: var(--deep); color: var(--on-deep); border-radius: 50%; }
 /* With large text the words stop growing where they would no longer fit the width of a day. */
-.day-word, .day-holiday, .day-month { font-size: min(0.7rem, 3.5cqi); overflow-wrap: anywhere; hyphens: auto; }
+.day-word, .day-holiday { font-size: min(0.7rem, 3.5cqi); overflow-wrap: anywhere; hyphens: auto; }
 .day-word { font-weight: 700; }
-.day-month { color: var(--muted); }
 .day-holiday { color: var(--deep); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .word-sighting { color: var(--k-niddah-ink); }
 .word-hefsek, .word-hefsekPossible { color: var(--k-clean-ink); }
 .word-immersion { color: var(--deep); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
 .word-mikvehClosed, .word-immersionPostponed { color: var(--danger); }
-.day-star { color: var(--k-interval); line-height: 0; }
+.day-star { color: var(--k-star); line-height: 0; }
 .word-ongoing { color: var(--k-niddah-ink); font-weight: 600; }
 .word-summerTime, .word-winterTime { color: var(--muted); font-weight: 500; }
 .day-marks { display: flex; gap: 0.15rem; font-size: 0.85rem; }
 
-.wash, .band, .sky { position: absolute; pointer-events: none; }
+.wash, .band { position: absolute; pointer-events: none; }
 .wash { inset-block: 0; }
 .wash-niddah { background: var(--k-niddah); }
 .wash-niddah.is-ongoing { background: linear-gradient(to right, var(--k-niddah) var(--solid), transparent); }
 [dir='rtl'] .wash-niddah.is-ongoing { background: linear-gradient(to left, var(--k-niddah) var(--solid), transparent); }
 .wash-clean { background: var(--k-clean); }
-.sky { inset-inline: 0; height: 0.3rem; bottom: 0; z-index: 2; }
 .band {
-  z-index: 2; bottom: calc(0.45rem + (var(--lanes) - 1 - var(--lane)) * var(--lane-h)); height: calc(var(--lane-h) - 0.15rem);
+  z-index: 2; bottom: calc(0.2rem + (var(--lanes) - 1 - var(--lane)) * var(--lane-h)); height: calc(var(--lane-h) - 0.15rem);
   display: flex; align-items: center; justify-content: center; gap: 0.3rem; border-radius: 0.3rem; overflow: hidden;
   background-color: var(--k); color: var(--on-k); font-size: 0.8rem; line-height: 1;
 }
@@ -73,9 +70,9 @@
 .band.goes-after { border-start-end-radius: 0; border-end-end-radius: 0; }
 .band-time { display: none; font-size: 0.72rem; font-variant-numeric: tabular-nums; }
 @container (min-width: 44rem) {
-  .day { padding-inline: 0.5rem; min-height: calc(4.6rem + var(--sky-h)); }
+  .day { padding-inline: 0.5rem; min-height: calc(4.6rem + var(--bands-h)); }
   .day-main { font-size: 1.4rem; }
-  .day-second, .day-word, .day-holiday, .day-month { font-size: 0.85rem; }
+  .day-second, .day-word, .day-holiday { font-size: 0.85rem; }
   .band-time { display: inline; }
   .band { justify-content: space-between; padding-inline: 0.35rem; }
   .band b:only-child { margin-inline: auto; }
@@ -84,22 +81,20 @@
 .calendar .more { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); padding-inline: 1rem; }
 .calendar .more summary { min-height: 3.3rem; justify-content: space-between; }
 .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.55rem 1rem; }
-.legend li, .legend-sky { display: flex; align-items: center; gap: 0.5rem; }
-.legend-sky { margin-top: 0.8rem; color: var(--muted); font-size: 0.88rem; }
+.legend li { display: flex; align-items: center; gap: 0.5rem; }
 .swatch { width: 1.5rem; height: 1.3rem; border-radius: 0.3rem; flex: none; }
-.swatch-sky { height: 0.35rem; background: linear-gradient(to left, var(--sky-night) 45%, var(--sky-day) 55%); }
+.swatch.k-separation, .swatch.k-custom { background: var(--k); }
 
 /* An onah and its reason ---------------------------------------------------------------------------- */
 .onah-head { display: flex; align-items: center; gap: 0.7rem; width: 100%; padding: 0.3rem 0.9rem; min-height: 3.25rem; line-height: 1.35; }
-.onah-name > span { color: var(--muted); font-size: 0.87rem; margin-inline-start: 0.25rem; }
-.onah-name .passed { color: var(--ink); background: var(--sunken); border-radius: var(--r-s); padding: 0.05rem 0.45rem; font-size: 0.8rem; }
-.onah-name .onah-tag { display: inline-flex; align-items: center; gap: 0.3rem; margin-inline-start: 0.6rem; }
-.onah-tag .mark { font-size: 0.72rem; }
+.onah-tag { color: var(--muted); font-size: 0.87rem; margin-inline-start: 0.6rem; white-space: nowrap; }
 .onah-time { font-size: 0.87rem; }
 .onah-why { color: var(--deep); font-weight: 600; font-size: 0.85rem; }
-.onah-reasons { padding: 0 0.9rem 0.8rem; padding-inline-start: 2.95rem; display: grid; gap: 0.45rem; }
-.onah-reasons.is-grouped { padding-inline-start: 0.9rem; }
-.onah-open { border-inline-start: 3px solid var(--k-onahBeinonit); padding-inline-start: 0.7rem; color: var(--muted); font-size: 0.9rem; }
+.onah-reasons { padding: 0 0.9rem 0.8rem; display: grid; gap: 0.45rem; }
+.onah-part p { text-wrap: pretty; }
+.onah-part { display: grid; gap: 0.25rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+.onah-part h3 { font-family: var(--body); font-size: 1rem; }
+.onah-open { border-inline-start: 3px solid var(--k-separation); padding-inline-start: 0.7rem; color: var(--muted); font-size: 0.9rem; }
 
 /* The day, forms ------------------------------------------------------------------------------------- */
 .day-hebrew { font-family: var(--display); font-size: 1.15rem; }

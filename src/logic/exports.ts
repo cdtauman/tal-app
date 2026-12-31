@@ -14,7 +14,7 @@ import { exportStrings } from '../i18n/strings/exports.ts';
 import { minhagStrings } from '../i18n/strings/minhag.ts';
 import { policyText } from '../i18n/strings/policy.ts';
 import { minhagName, SETTING_KEYS, settingName, settingValue } from '../screens/settings/minhagText.ts';
-import { startOfPart } from './calendar.ts';
+import { separations, startOfPart } from './calendar.ts';
 import { cycleTime, explainOnah, kindName, partName, patternText } from './explain.ts';
 import { defaultWord } from './reminders.ts';
 
@@ -69,7 +69,7 @@ function rows(data: Data, result: EngineResult, range: DayRange, notes: boolean,
 }
 
 /** From when to when. The date is written once when both ends are on the same day. */
-function span({ from, to }: ExpectedOnah, lang: Lang, brief = false): string {
+function span({ from, to }: Pick<ExpectedOnah, 'from' | 'to'>, lang: Lang, brief = false): string {
   const t = texts(calendarStrings, lang);
   if (from.day === to.day) {
     const date = brief ? dayBrief(from.day, lang) : `${weekdayText(from.day, lang)} ${civilDateShort(from.day, lang)}`;
@@ -469,9 +469,14 @@ export function partnerMessage(
   data: Data, result: EngineResult, today: number, o: ShareChoice, reader: Reader = 'partner', lang: Lang = data.settings.language,
 ): string {
   const t = texts(exportStrings, lang);
-  return entries(data, result, today, o, reader, lang).map((e) => {
+  const list = entries(data, result, today, o, reader, lang);
+  // Neutral words do not tell one onah from another, so what is continuous is one line.
+  const whole = o.discreet ? separations(list.flatMap((e) => e.onah ?? [])) : null;
+  const lines = list.filter((e) => !whole || !e.onah).map((e) => {
     if (e.key === 'hefsek') return fill(t.partnerHefsek, { word: e.title, date: civilDateText(e.day!, lang) });
     if (e.key === 'immersion') return fill(t.partnerImmersion, { word: e.title, date: civilDateText(e.day!, lang) });
     return fill(t.partnerOnah, { word: e.title, span: span(e.onah!, lang, true) });
-  }).join('\n');
+  });
+  for (const s of whole ?? []) lines.push(fill(t.partnerOnah, { word: word('onah', data, true, reader, lang), span: span(s, lang, true) }));
+  return lines.join('\n');
 }

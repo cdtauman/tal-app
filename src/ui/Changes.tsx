@@ -5,7 +5,7 @@ import { getStore } from '../core/store.ts';
 import type { ExpectedOnah, MinhagSettings } from '../../engine/src/index.ts';
 import { texts } from '../i18n/index.ts';
 import { calendarStrings } from '../i18n/strings/calendar.ts';
-import { KindMark, onahTitle, spanText } from './OnahCard.tsx';
+import { onahTitle, spanText } from './OnahCard.tsx';
 
 function List({ title, onot }: { title: string; onot: readonly ExpectedOnah[] }) {
   // Or zarua of two kinds can fall on the same night; here only the time matters.
@@ -17,8 +17,7 @@ function List({ title, onot }: { title: string; onot: readonly ExpectedOnah[] })
       <ul>
         {[...shown].map(([key, o]) => (
           <li key={key}>
-            <KindMark kind={o.orZarua ? 'orZarua' : o.kind} />
-            <span><strong>{onahTitle(o)}</strong> {spanText(o.from, o.to)}</span>
+            <span><strong>{onahTitle(o)}</strong> {spanText(o)}</span>
           </li>
         ))}
       </ul>

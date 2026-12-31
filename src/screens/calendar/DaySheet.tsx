@@ -8,7 +8,7 @@ import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { activeLocation, bandsOnDay, cleanDayNumber, customOnahTimes, dayInfo, todayHere, type Band } from '../../logic/calendar.ts';
 import { cycleTime, partName } from '../../logic/explain.ts';
-import { CustomOnahCard, OnahCard } from '../../ui/OnahCard.tsx';
+import { CustomOnahCard, SeparationCard } from '../../ui/OnahCard.tsx';
 import { Button, Checkbox, IconButton, More, Row, Sheet } from '../../ui/kit.tsx';
 import { observationName } from '../vestot/ObservationEditor.tsx';
 import { deleteCustomOnah, deleteHefsek, deleteSighting, recordHefsek, shownDate } from './actions.tsx';
@@ -149,7 +149,7 @@ export function DaySheet({ day, bands, early, onEarly, open, onClose }: {
       {onot.length > 0 && (
         <div class="rows">
           {onot.map((b) => {
-            if (b.onah) return <OnahCard key={`${b.kind}${b.start}`} onah={b.onah} open={onot.length === 1} />;
+            if (b.separation) return <SeparationCard key={b.start} separation={b.separation} />;
             const custom = b.custom!;
             const times = customOnahTimes(custom, activeLocation(data));
             return (

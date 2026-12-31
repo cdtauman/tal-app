@@ -116,7 +116,7 @@ test('the message to a partner writes a date once, in neutral words or in her ow
   const text = partnerMessage(data, run(data), today, onot);
   for (const real of ['טבילה', 'עונת', 'וסת', 'הפסק', 'בינונית', 'הפלגה']) assert.ok(!text.includes(real), real);
   assert.match(text, /סוף הספירה: /);
-  assert.ok(text.split('\n').some((l) => /^שומרים מרחק: \S+ \d+\.\d+, \d\d:\d\d עד \d\d:\d\d$/.test(l)), text);
+  assert.ok(text.split('\n').some((l) => /^שומרים מרחק: יום \S+, \d+ ב\S+, \d\d:\d\d עד /.test(l)), text);
   data.settings.reminders.discreetWords = { immersion: 'הערב שלנו' };
   assert.match(partnerMessage(data, run(data), today, onot), /הערב שלנו: /);
 });
@@ -139,6 +139,11 @@ test('each onah in the message ends when it really ends, also when two begin tog
   assert.equal(together.length, 2);
   for (const discreet of [true, false]) {
     const text = partnerMessage(data, result, today, { hefsek: false, immersion: false, onot: true, discreet });
+    if (discreet) {
+      // One continuous time, from the first beginning to the last end.
+      assert.equal(text, `שומרים מרחק: ${momentBrief(result.expected[0]!.from, 'he')} עד ${momentBrief(result.expected.reduce((a, b) => (b.last > a.last ? b : a)).to, 'he')}`);
+      continue;
+    }
     for (const x of result.expected) assert.ok(text.includes(`${momentBrief(x.from, 'he')} עד ${momentBrief(x.to, 'he')}`) || x.from.day === x.to.day, text);
     assert.equal(new Set(text.split('\n')).size, text.split('\n').length, text);
   }

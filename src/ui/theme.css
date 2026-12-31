@@ -1,6 +1,5 @@
 /*
- * Ground: warm morning light. Main colour: deep water. Night and day colours come from the sky strip
- * that runs through the calendar, because every onah here is a night or a day.
+ * Ground: warm morning light. Main colour: deep water.
  */
 :root {
   --ground: #f8f5f1;
@@ -20,18 +19,13 @@
   --water: #dcebeb;
   --danger: #a4322b;
   --on-danger: #ffffff;
-  --sky-night: #2c3e5c;
-  --sky-day: #f3d69b;
 
   --k-niddah: #f0cfd3;
   --k-niddah-ink: #7c2f3d;
   --k-clean: #cfe4ee;
   --k-clean-ink: #1f5068;
-  --k-interval: #6f4a9e;
-  --k-onahBeinonit: #9c5d00;
-  --k-dayOfMonth: #3b6e2f;
-  --k-fixed: #b12a2a;
-  --k-orZarua: #66747a;
+  --k-star: #6f4a9e;
+  --k-separation: #9c5d00;
   --k-custom: #0b6f77;
   --k-note: #8a4a80;
   --on-k: #ffffff;
@@ -61,18 +55,13 @@
   --water: #1d3a40;
   --danger: #f0958c;
   --on-danger: #3a0d09;
-  --sky-night: #45608c;
-  --sky-day: #b9934a;
 
   --k-niddah: #55303a;
   --k-niddah-ink: #f4c6ce;
   --k-clean: #1f4454;
   --k-clean-ink: #bfe0ee;
-  --k-interval: #b79ade;
-  --k-onahBeinonit: #e2a44a;
-  --k-dayOfMonth: #8fc47f;
-  --k-fixed: #f0857d;
-  --k-orZarua: #a3b1b6;
+  --k-star: #b79ade;
+  --k-separation: #e2a44a;
   --k-custom: #6cc7cd;
   --k-note: #d79fce;
   --on-k: #10191b;
@@ -229,21 +218,13 @@ input[type='radio']:checked::after { content: ''; width: 0.7rem; height: 0.7rem;
 .notice .button-row { margin-top: 0.6rem; }
 .notice .button .icon { color: inherit; margin: 0; }
 
-/* A kind of onah: colour and letter together, never colour alone. */
+/* A sign on a day: a note or a question. */
 .mark {
   display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; padding-inline: 0.25em; border-radius: 0.35em;
-  background: var(--k, var(--muted)); color: var(--on-k); font-weight: 700; font-size: 0.85em; line-height: 1; flex: none;
+  background: var(--k-note); color: var(--on-k); font-weight: 700; font-size: 0.85em; line-height: 1; flex: none;
 }
-.mark-orZarua {
-  background: repeating-linear-gradient(135deg, var(--k-orZarua) 0 4px, color-mix(in srgb, var(--k-orZarua) 72%, var(--ink)) 4px 6px);
-}
-.k-interval { --k: var(--k-interval); }
-.k-onahBeinonit { --k: var(--k-onahBeinonit); }
-.k-dayOfMonth { --k: var(--k-dayOfMonth); }
-.k-fixed { --k: var(--k-fixed); }
-.k-orZarua { --k: var(--k-orZarua); }
+.k-separation { --k: var(--k-separation); }
 .k-custom { --k: var(--k-custom); }
-.k-note { --k: var(--k-note); }
 
 /* Layers ------------------------------------------------------------------------------------------- */
 .scrim { position: fixed; inset: 0; z-index: 30; background: rgb(8 25 28 / 0.5); display: flex; align-items: flex-end; justify-content: center; }

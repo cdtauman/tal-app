@@ -153,7 +153,7 @@ test('onot: at 11:00 on the day one begins at sunset, at 20:00 on the evening be
   const night = plan(dataWith([cycle('2026-08-05', '22:00', '2026-08-11')], on), at('2026-08-19', '10:00'));
   const beinonit = night.find((r) => r.title.includes('Onah beinonit'))!;
   assert.equal(when([beinonit])[0], '2026-09-03 11:00');
-  for (const r of [...day, ...night]) assert.match(r.body, /onah: \d+\/\d+\/2026, \d\d:\d\d until/);
+  for (const r of [...day, ...night]) assert.match(r.body, /onah: \w+day, \d+ \w+, \d\d:\d\d to /);
 });
 
 test('Or Zarua onot are announced as well, and onot at the same time share one reminder', () => {

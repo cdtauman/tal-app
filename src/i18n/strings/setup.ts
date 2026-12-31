@@ -3,7 +3,7 @@ import { defineStrings } from '../index.ts';
 /** The first run. */
 export const setupStrings = defineStrings({
   he: {
-    step: 'שלב {n} מתוך {total}', languageTitle: 'באיזו שפה נוח לך?', noticeTitle: 'לפני שמתחילים',
+    introWhat: 'לוח אישי לטהרה ולעונות פרישה.', introPrivacy: 'הכול נשאר בטלפון שלך.', step: 'שלב {n} מתוך {total}', languageTitle: 'באיזו שפה נוח לך?', noticeTitle: 'לפני שמתחילים',
     noticeRabbi: 'גם את ההגדרות עצמן, ובעיקר המנהג, צריך לאשר עם רב לפני שסומכים עליהן.',
     noticePrivacy: 'המידע מוצפן ונשמר רק בטלפון הזה. דבר לא נשלח.',
     acknowledge: 'הבנתי: האפליקציה בבדיקה, היא לא מחליפה רב, ואת ההגדרות אאשר עם רב.',
@@ -23,7 +23,7 @@ export const setupStrings = defineStrings({
     remindNo: 'לא עכשיו',
   },
   en: {
-    step: 'Step {n} of {total}', languageTitle: 'Which language do you prefer?', noticeTitle: 'Before you start',
+    introWhat: 'A personal calendar for taharah and onot of separation.', introPrivacy: 'Everything stays on your phone.', step: 'Step {n} of {total}', languageTitle: 'Which language do you prefer?', noticeTitle: 'Before you start',
     noticeRabbi: 'The settings themselves, and above all the custom, must also be confirmed with a rabbi before you rely on them.',
     noticePrivacy: 'Your information is kept encrypted on this device only. Nothing is sent anywhere.',
     acknowledge: 'I understand: the app is being tested, it does not replace a rabbi, and I will confirm the settings with a rabbi.',
@@ -43,7 +43,7 @@ export const setupStrings = defineStrings({
     remindNo: 'Not now',
   },
   fr: {
-    step: 'Étape {n} sur {total}', languageTitle: 'Quelle langue préférez-vous ?', noticeTitle: 'Avant de commencer',
+    introWhat: 'Un calendrier personnel pour la tahara et les onot de séparation.', introPrivacy: 'Tout reste sur votre téléphone.', step: 'Étape {n} sur {total}', languageTitle: 'Quelle langue préférez-vous ?', noticeTitle: 'Avant de commencer',
     noticeRabbi: 'Les réglages eux-mêmes, et surtout la coutume, doivent aussi être confirmés par un rabbin avant de s’y fier.',
     noticePrivacy: 'Vos informations restent chiffrées sur cet appareil. Rien n’est envoyé.',
     acknowledge: 'J’ai compris : l’application est en phase de test, elle ne remplace pas un rabbin et je ferai confirmer les réglages par un rabbin.',
@@ -63,7 +63,7 @@ export const setupStrings = defineStrings({
     remindNo: 'Pas maintenant',
   },
   es: {
-    step: 'Paso {n} de {total}', languageTitle: '¿Qué idioma prefiere?', noticeTitle: 'Antes de empezar',
+    introWhat: 'Un calendario personal para la tahará y las onot de separación.', introPrivacy: 'Todo se queda en su teléfono.', step: 'Paso {n} de {total}', languageTitle: '¿Qué idioma prefiere?', noticeTitle: 'Antes de empezar',
     noticeRabbi: 'También los ajustes, y sobre todo la costumbre, deben confirmarse con un rabino antes de basarse en ellos.',
     noticePrivacy: 'La información se guarda cifrada solo en este dispositivo. No se envía nada.',
     acknowledge: 'Entiendo que la aplicación está en pruebas, que no sustituye a un rabino y que debo confirmar los ajustes con un rabino.',
@@ -83,7 +83,7 @@ export const setupStrings = defineStrings({
     remindNo: 'Ahora no',
   },
   ru: {
-    step: 'Шаг {n} из {total}', languageTitle: 'Какой язык вам удобнее?', noticeTitle: 'Прежде чем начать',
+    introWhat: 'Личный календарь таары и онот отдаления.', introPrivacy: 'Всё остаётся в вашем телефоне.', step: 'Шаг {n} из {total}', languageTitle: 'Какой язык вам удобнее?', noticeTitle: 'Прежде чем начать',
     noticeRabbi: 'Сами настройки, и прежде всего обычай, тоже нужно подтвердить у раввина, прежде чем на них полагаться.',
     noticePrivacy: 'Данные хранятся в зашифрованном виде только на этом устройстве. Ничего никуда не отправляется.',
     acknowledge: 'Мне понятно: приложение проходит проверку, не заменяет раввина, и настройки нужно подтвердить у раввина.',

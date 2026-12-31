@@ -75,7 +75,7 @@ export function SetupScreen() {
   const forward = (ready: boolean): ComponentChildren => <Button kind="primary" disabled={!ready} onClick={next}>{c.continue}</Button>;
 
   const views: Record<(typeof STEPS)[number], { title: string; body: ComponentChildren; foot: ComponentChildren }> = {
-    language: { title: t.languageTitle, body: <LanguageChoice label={texts(settingsStrings).language} />, foot: forward(true) },
+    language: { title: t.languageTitle, body: <LanguageChoice label={texts(settingsStrings).language} labelHidden />, foot: forward(true) },
     notice: {
       title: t.noticeTitle,
       body: (
@@ -173,6 +173,14 @@ export function SetupScreen() {
   const view = views[step];
   return (
     <main class="setup">
+      {/* What the app is, before the first question. */}
+      {step === 'language' && (
+        <div class="setup-intro">
+          <p class="setup-name">{c.appName}</p>
+          <p><strong>{t.introWhat}</strong></p>
+          <p class="hint">{t.introPrivacy}</p>
+        </div>
+      )}
       <header class="setup-head">
         <p class="hint">{fill(t.step, { n: at + 1, total: STEPS.length })}</p>
         <h1 tabIndex={-1} ref={heading}>{view.title}</h1>

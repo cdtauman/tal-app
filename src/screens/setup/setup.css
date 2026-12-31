@@ -7,3 +7,6 @@
   background: var(--ground); border-top: 1px solid var(--line);
 }
 .setup-foot .button { flex: 1; }
+.setup-intro { display: grid; gap: 0.2rem; justify-items: center; text-align: center; padding: calc(2.6rem + env(safe-area-inset-top)) 1.1rem 1.4rem; }
+.setup-intro + .setup-head { padding-top: 1rem; border-top: 1px solid var(--line); }
+.setup-name { font-family: var(--display); font-size: 3rem; line-height: 1.1; font-weight: 700; color: var(--deep); }

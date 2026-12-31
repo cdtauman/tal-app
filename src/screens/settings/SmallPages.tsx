@@ -5,6 +5,7 @@ import { renamed } from '../../data/cities.ts';
 import { fill, LANGUAGES, texts } from '../../i18n/index.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { settingsStrings } from '../../i18n/strings/settings.ts';
+import { setupStrings } from '../../i18n/strings/setup.ts';
 import { Choice, Page, Section, Toggle } from '../../ui/kit.tsx';
 import { version } from '../../../package.json';
 
@@ -80,11 +81,13 @@ export function DisplayPage({ onBack }: Props) {
 export function AboutPage({ onBack }: Props) {
   const t = texts(settingsStrings);
   const c = texts(common);
+  const intro = texts(setupStrings);
   return (
     <Page title={t.about} onBack={onBack}>
       <div class="stack">
         <h2>{c.appName}</h2>
         <p class="hint num">{fill(t.version, { version })}</p>
+        <p><strong>{intro.introWhat} {intro.introPrivacy}</strong></p>
         <p>{t.aboutWhat}</p>
         <p>{t.aboutPrivacy}</p>
       </div>

@@ -251,8 +251,8 @@ input[type='radio']:checked::after { content: ''; width: 0.7rem; height: 0.7rem;
 .page-head { display: flex; align-items: center; gap: 0.3rem; padding: calc(0.4rem + env(safe-area-inset-top)) 0.6rem 0.4rem; background: var(--bar); color: var(--on-bar); }
 .page-body { flex: 1; overflow-y: auto; padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 1.25rem; align-content: start; width: 100%; max-width: 44rem; margin-inline: auto; }
 .toast-place { position: fixed; inset-inline: 1rem; bottom: calc(var(--nav-h) + 0.7rem); z-index: 50; display: flex; justify-content: center; pointer-events: none; }
-/* The buttons of a sheet are at the bottom, so the message moves above it. */
-:root:has(.sheet) .toast-place { bottom: auto; top: calc(0.7rem + env(safe-area-inset-top)); }
+/* Whatever is open has its buttons at the bottom, so the message moves to the top. */
+:root:has(.sheet, .page, .dialog) .toast-place { bottom: auto; top: calc(0.7rem + env(safe-area-inset-top)); }
 .toast { display: flex; gap: 1rem; align-items: center; padding: 0.7rem 1.1rem; border-radius: var(--r-m); background: var(--ink); color: var(--ground); pointer-events: auto; max-width: 32rem; }
 .toast button { color: inherit; font-weight: 700; text-decoration: underline; min-height: 2rem; }
 

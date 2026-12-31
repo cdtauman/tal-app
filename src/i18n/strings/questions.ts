@@ -11,7 +11,7 @@ export const questionStrings = defineStrings({
     uprootTitle: 'אולי הווסת הקבוע נעקר', uprootBody: '{n} ראיות ברצף לא התאימו לווסת הקבוע ({pattern}). כדאי לשאול רב אם הוא נעקר.', remove: 'למחוק את הווסת הקבוע', removeHelp: 'רק אם רב אמר שהווסת נעקר. הווסתות הרגילות יחזרו.',
     revivedTitle: 'הדפוס הרדום חזר', revivedBody: 'הראייה האחרונה מתאימה לווסת הקבוע הרדום ({pattern}).', revive: 'להחזיר לפעיל', reviveHelp: 'הווסת הקבוע יחליף שוב את שאר הווסתות.', stay: 'להשאיר רדום', stayHelp: 'הווסתות הרגילות ימשיכו.',
     skippingTitle: 'נראה דפוס של דילוג', skippingBody: 'הראיות האחרונות היו בתאריכים עבריים עולים: {days}. האפליקציה לא מחשבת וסת דילוג. כדאי להראות את ההיסטוריה לרב.',
-    whatItMeans: 'מה זה אומר', later: 'אחליט אחר כך', openQuestion: 'לשאלה', laterHint: 'השאלה תחכה בראש הלוח.', 
+    whatItMeans: 'מה זה אומר', later: 'אחליט אחר כך', openQuestion: 'לפרטים', laterHint: 'השאלה תחכה בראש הלוח.', 
   },
   en: {
     establishTitle: 'A fixed veset may have formed', establishBody: 'The pattern: {pattern}. {n} sightings in a row fit it. Ask a rabbi before you accept it.',
@@ -22,7 +22,7 @@ export const questionStrings = defineStrings({
     uprootTitle: 'The fixed veset may be uprooted', uprootBody: '{n} sightings in a row did not fit the fixed veset ({pattern}). Ask a rabbi whether it is uprooted.', remove: 'Delete the fixed veset', removeHelp: 'Only if a rabbi said it is uprooted. The ordinary vesatot return.',
     revivedTitle: 'The dormant pattern came back', revivedBody: 'The last sighting fits the dormant fixed veset ({pattern}).', revive: 'Make it active again', reviveHelp: 'The fixed veset replaces the other vesatot again.', stay: 'Leave it dormant', stayHelp: 'The ordinary vesatot continue.',
     skippingTitle: 'There seems to be a skipping pattern', skippingBody: 'The last sightings were on rising Hebrew dates: {days}. The app does not calculate a skipping veset. Show the history to a rabbi.',
-    whatItMeans: 'What this means', later: 'Decide later', openQuestion: 'See the question', laterHint: 'The question waits at the top of the calendar.', 
+    whatItMeans: 'What this means', later: 'Decide later', openQuestion: 'Details', laterHint: 'The question waits at the top of the calendar.', 
   },
   fr: {
     establishTitle: 'Un veset fixe s’est peut-être formé', establishBody: 'Le schéma : {pattern}. {n} débuts de règles de suite y correspondent. Consultez un rabbin avant de l’accepter.',
@@ -33,7 +33,7 @@ export const questionStrings = defineStrings({
     uprootTitle: 'Le veset fixe est peut-être annulé', uprootBody: '{n} débuts de règles de suite ne correspondent pas au veset fixe ({pattern}). Demandez à un rabbin s’il est annulé.', remove: 'Supprimer le veset fixe', removeHelp: 'Seulement si un rabbin a dit qu’il est annulé. Les vesatot ordinaires reviennent.',
     revivedTitle: 'Le schéma en sommeil est revenu', revivedBody: 'Les dernières règles correspondent au veset fixe en sommeil ({pattern}).', revive: 'Le réactiver', reviveHelp: 'Le veset fixe remplace de nouveau les autres vesatot.', stay: 'Le laisser en sommeil', stayHelp: 'Les vesatot ordinaires continuent.',
     skippingTitle: 'Un décalage régulier semble apparaître', skippingBody: 'Les dernières règles ont commencé à des dates hébraïques croissantes : {days}. L’application ne calcule pas ce type de veset. Montrez l’historique à un rabbin.',
-    whatItMeans: 'Ce que cela veut dire', later: 'Décider plus tard', openQuestion: 'Voir la question', laterHint: 'La question reste en haut du calendrier.', 
+    whatItMeans: 'Ce que cela veut dire', later: 'Décider plus tard', openQuestion: 'Détails', laterHint: 'La question reste en haut du calendrier.', 
   },
   es: {
     establishTitle: 'Quizá se formó un véset fijo', establishBody: 'El patrón: {pattern}. Coinciden con él {n} sangrados seguidos. Consulte a un rabino antes de aceptarlo.',
@@ -44,7 +44,7 @@ export const questionStrings = defineStrings({
     uprootTitle: 'Quizá el véset fijo quedó anulado', uprootBody: '{n} sangrados seguidos no coincidieron con el véset fijo ({pattern}). Pregunte a un rabino si quedó anulado.', remove: 'Eliminar el véset fijo', removeHelp: 'Solo si un rabino dijo que quedó anulado. Vuelven los vesatot habituales.',
     revivedTitle: 'Volvió el patrón inactivo', revivedBody: 'El último sangrado coincide con el véset fijo inactivo ({pattern}).', revive: 'Activarlo de nuevo', reviveHelp: 'El véset fijo vuelve a sustituir a los demás vesatot.', stay: 'Dejarlo inactivo', stayHelp: 'Siguen los vesatot habituales.',
     skippingTitle: 'Parece haber un patrón de salto', skippingBody: 'Los últimos sangrados fueron en fechas hebreas crecientes: {days}. La aplicación no calcula este tipo de véset. Muestre el historial a un rabino.',
-    whatItMeans: 'Qué significa', later: 'Decidir después', openQuestion: 'Ver la pregunta', laterHint: 'La pregunta espera en la parte superior del calendario.', 
+    whatItMeans: 'Qué significa', later: 'Decidir después', openQuestion: 'Detalles', laterHint: 'La pregunta espera en la parte superior del calendario.', 
   },
   ru: {
     establishTitle: 'Возможно, сложился постоянный весет', establishBody: 'Закономерность: {pattern}. Ей соответствуют записи подряд: {n}. Прежде чем подтвердить, спросите раввина.',
@@ -55,6 +55,6 @@ export const questionStrings = defineStrings({
     uprootTitle: 'Возможно, постоянный весет отменён', uprootBody: 'Подряд не совпали с постоянным весетом ({pattern}) записи, всего: {n}. Спросите раввина, отменён ли он.', remove: 'Удалить постоянный весет', removeHelp: 'Только если раввин сказал, что он отменён. Обычные весатот вернутся.',
     revivedTitle: 'Спящая закономерность вернулась', revivedBody: 'Последняя запись совпадает со спящим постоянным весетом ({pattern}).', revive: 'Снова сделать действующим', reviveHelp: 'Постоянный весет снова заменит остальные весатот.', stay: 'Оставить спящим', stayHelp: 'Обычные весатот продолжатся.',
     skippingTitle: 'Похоже на весет со сдвигом', skippingBody: 'Последние записи пришлись на растущие еврейские даты: {days}. Приложение не рассчитывает такой весет. Покажите историю раввину.',
-    whatItMeans: 'Что это значит', later: 'Решить позже', openQuestion: 'К вопросу', laterHint: 'Вопрос останется вверху календаря.', 
+    whatItMeans: 'Что это значит', later: 'Решить позже', openQuestion: 'Подробнее', laterHint: 'Вопрос останется вверху календаря.', 
   },
 });

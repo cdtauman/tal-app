@@ -7,7 +7,7 @@ import { hebrewOfDay, isoText } from '../../i18n/dates.ts';
 import { currentLang, fill, languageInfo, plural, texts } from '../../i18n/index.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { statisticsStrings } from '../../i18n/strings/statistics.ts';
-import { axisTicks, datesRange, daysOf, highestOf, medicalLength, SERIES, type Series } from '../../logic/statistics.ts';
+import { axisTicks, datesRange, daysOf, highestOf, SERIES, type Series } from '../../logic/statistics.ts';
 import { Checkbox, Empty, Field, More, Segmented } from '../../ui/kit.tsx';
 import { Fold } from '../settings/parts.tsx';
 import './statistics.css';
@@ -41,6 +41,7 @@ function Card({ series, summary, scale }: { series: 'bleeding' | 'niddah' | 'len
           </ul>
         </>
       )}
+      {series === 'length' && summary !== null && <p class="hint">{t.lengthNote}</p>}
     </article>
   );
 }
@@ -158,13 +159,14 @@ function Results({ range, stored }: { range: StatsRange; stored: readonly Stored
       <div class="stat-cards">
         <Card series="bleeding" summary={s.bleeding} scale={scale} />
         <Card series="niddah" summary={s.niddah} scale={scale} />
-        <Card series="length" summary={medicalLength(s.length)} scale={scale} />
+        <Card series="length" summary={s.length} scale={scale} />
       </div>
       <More title={texts(common).how}>
         <ul class="stack">{[t.howBleeding, t.howNiddah, t.howLength, t.howClean].map((x) => <li key={x}>{x}</li>)}</ul>
       </More>
       <div class="rows">
       <Fold title={t.chart} open={chart} onToggle={() => setChart(!chart)}>
+        <div class="chart-fold">
         <p class="hint">{t.chartHint}</p>
         <div class="series-choice" role="group" aria-label={t.series}>
           {SERIES.map((x) => (
@@ -178,6 +180,7 @@ function Results({ range, stored }: { range: StatsRange; stored: readonly Stored
           ))}
         </div>
         {visible.length === 0 ? <Empty>{t.noSeries}</Empty> : <Chart cycles={s.cycles} visible={visible} startOf={startOf} />}
+        </div>
       </Fold>
       </div>
       <DataTable cycles={s.cycles} startOf={startOf} />

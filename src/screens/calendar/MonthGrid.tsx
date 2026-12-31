@@ -42,7 +42,7 @@ function BandBar({ b }: { b: PlacedBand }) {
       style={{ ...placed(b), '--lane': String(b.lane) }}
     >
       {!b.continuesBefore && wide && <span class="band-time">{edgeTime(b.start)}</span>}
-      {wide && <b>{bandName(b)}</b>}
+      {wide && <b>{b.kind === 'separation' ? texts(calendarStrings).bandSeparation : bandName(b)}</b>}
       {!b.continuesAfter && wide && <span class="band-time">{edgeTime(b.end)}</span>}
     </span>
   );

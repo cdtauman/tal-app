@@ -96,15 +96,21 @@ function Status({ data, early, openDay }: { data: AppData; early: boolean; openD
 }
 
 /** Only the signs that can be on the calendar now. */
-function Legend({ data, star }: { data: AppData; star: boolean }) {
+function Legend({ data, star, waiting }: { data: AppData; star: boolean; waiting: boolean }) {
   const t = texts(calendarStrings);
   const c = texts(common);
   return (
     <More title={t.legend}>
       <ul class="legend">
-        <li><span class="swatch wash-niddah" />{c.niddah}</li>
-        <li><span class="swatch wash-clean" />{c.clean}</li>
-        <li><span class="swatch k-separation" />{c.separation}</li>
+        {data.cycles.length > 0 && (
+          <>
+            <li><span class="swatch wash-niddah" />{c.niddah}</li>
+            <li><span class="swatch wash-clean" />{c.clean}</li>
+            <li><span class="swatch k-separation" />{c.separation}</li>
+          </>
+        )}
+        {waiting && <li class="legend-word"><b>{t.wordOngoing}</b>{t.legendOngoing}</li>}
+        {waiting && !data.settings.minhagPending && <li class="legend-word"><b>{t.wordHefsekPossible}</b>{t.legendPossible}</li>}
         {data.customOnot.length > 0 && <li><span class="swatch k-custom" />{c.custom}</li>}
         {star && <li><span class="day-star"><Icon name="star" size={20} /></span>{c.ovulation}</li>}
         {data.notes.length > 0 && <li><span class="mark" aria-hidden="true">{c.letterNote}</span>{c.note}</li>}
@@ -212,7 +218,9 @@ export function CalendarScreen() {
       <MonthGrid month={month} today={today} cursor={cursor} data={data} result={result} bands={bands} immersions={store.pastImmersions} onOpen={openDay} onMove={move} />
       <div class="content">
         {!thisMonth && <Button icon="calendar" onClick={() => showDay(today)}>{t.toToday}</Button>}
-        <Legend data={data} star={result.ovulationDay !== null} />
+        {data.cycles.length + data.customOnot.length + data.notes.length + data.observations.length > 0 && (
+          <Legend data={data} star={result.ovulationDay !== null} waiting={data.cycles.length > 0 && !error && result.next.action === 'hefsek'} />
+        )}
         {result.skipping && <SkippingNotice alert={result.skipping} />}
         {!settings.manualMode && data.cycles.length > 0 && !error && !passed && (
           <Section title={t.upcoming}>

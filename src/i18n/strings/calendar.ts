@@ -3,7 +3,7 @@ import { defineStrings } from '../index.ts';
 export const calendarStrings = defineStrings({
   he: {
     wholeDay: 'לילה ויום', gridHint: 'חצים עוברים בין הימים, Enter פותח יום.', skippingMore: 'דפוס של דילוג הוא ראייה שמתקדמת ביום אחד בכל חודש עברי. החישוב שלו שונה, ורק רב יכול לומר אם הוא נקבע.', record: 'רישום', today: 'היום',
-    previousMonth: 'החודש הקודם', nextMonth: 'החודש הבא', toToday: 'לחודש הנוכחי', menu: 'פעולות', legend: 'מה הצבעים אומרים',
+    previousMonth: 'החודש הקודם', nextMonth: 'החודש הבא', toToday: 'לחודש הנוכחי', menu: 'פעולות', legend: 'מה הצבעים אומרים', bandSeparation: 'זמן פרישה', legendPossible: 'היום הראשון שאפשר לרשום בו הפסק', legendOngoing: 'עוד לא נרשם הפסק טהרה',
     welcome: 'ברוכה הבאה. לחצי על היום שבו התחילה הראייה האחרונה. ראיות קודמות אפשר להוסיף אחר כך.',
     canHefsek: 'אפשר לרשום הפסק טהרה מ-{date}.', hefsekOpen: 'אפשר לרשום הפסק טהרה. לחצי על היום שבו נעשה.', earlyArmed: 'רישום הפסק מוקדם פתוח, מ-{date}.',
     immersionIs: 'ליל הטבילה: {date}, אחרי צאת הכוכבים.', immersionPassed: 'ליל הטבילה היה {date}.',
@@ -74,7 +74,7 @@ export const calendarStrings = defineStrings({
   },
   en: {
     wholeDay: 'Night and day', gridHint: 'Arrow keys move between days, Enter opens a day.', skippingMore: 'In a skipping pattern the sighting comes one day later in each Hebrew month. It is calculated differently, and only a rabbi can say whether it is established.', record: 'Record', today: 'Today',
-    previousMonth: 'Previous month', nextMonth: 'Next month', toToday: 'To this month', menu: 'Actions', legend: 'What the colours mean',
+    previousMonth: 'Previous month', nextMonth: 'Next month', toToday: 'To this month', menu: 'Actions', legend: 'What the colours mean', bandSeparation: 'Separation', legendPossible: 'The first day a hefsek can be recorded', legendOngoing: 'No hefsek recorded yet',
     welcome: 'Welcome. Tap the day on which the last sighting began. Earlier ones can be added afterwards.',
     canHefsek: 'You can record a hefsek taharah from {date}.', hefsekOpen: 'A hefsek taharah can be recorded. Tap the day it was made.', earlyArmed: 'Recording an early hefsek is open, from {date}.',
     immersionIs: 'Immersion night: {date}, after nightfall.', immersionPassed: 'Immersion night was {date}.',
@@ -145,7 +145,7 @@ export const calendarStrings = defineStrings({
   },
   fr: {
     wholeDay: 'Nuit et jour', gridHint: 'Les flèches passent d’un jour à l’autre, Entrée ouvre un jour.', skippingMore: 'Dans ce schéma, les règles avancent d’un jour à chaque mois hébraïque. Le calcul est différent, et seul un rabbin peut dire si le veset est fixé.', record: 'Noter', today: 'Aujourd’hui',
-    previousMonth: 'Mois précédent', nextMonth: 'Mois suivant', toToday: 'Vers ce mois-ci', menu: 'Actions', legend: 'Que signifient les couleurs',
+    previousMonth: 'Mois précédent', nextMonth: 'Mois suivant', toToday: 'Vers ce mois-ci', menu: 'Actions', legend: 'Que signifient les couleurs', bandSeparation: 'Séparation', legendPossible: 'Premier jour où un hefsek peut être noté', legendOngoing: 'Hefsek pas encore noté',
     welcome: 'Bienvenue. Touchez le jour où les dernières règles ont commencé. Les précédentes peuvent être ajoutées ensuite.',
     canHefsek: 'Le hefsek tahara peut être noté à partir du {date}.', hefsekOpen: 'Le hefsek tahara peut être noté. Touchez le jour où il a été fait.', earlyArmed: 'Un hefsek anticipé peut être noté à partir du {date}.',
     immersionIs: 'Nuit de l’immersion : {date}, après la sortie des étoiles.', immersionPassed: 'La nuit de l’immersion était le {date}.',
@@ -216,7 +216,7 @@ export const calendarStrings = defineStrings({
   },
   es: {
     wholeDay: 'Noche y día', gridHint: 'Las flechas pasan de un día a otro, Intro abre un día.', skippingMore: 'En este patrón el sangrado avanza un día en cada mes hebreo. Se calcula de otra manera y solo un rabino puede decir si quedó fijado.', record: 'Anotar', today: 'Hoy',
-    previousMonth: 'Mes anterior', nextMonth: 'Mes siguiente', toToday: 'Ir a este mes', menu: 'Acciones', legend: 'Qué significan los colores',
+    previousMonth: 'Mes anterior', nextMonth: 'Mes siguiente', toToday: 'Ir a este mes', menu: 'Acciones', legend: 'Qué significan los colores', bandSeparation: 'Separación', legendPossible: 'Primer día en que se puede registrar un hefsek', legendOngoing: 'Aún no se registró el hefsek',
     welcome: 'Le damos la bienvenida. Toque el día en que empezó el último sangrado. Los anteriores se pueden añadir después.',
     canHefsek: 'Se puede anotar el hefsek tahará desde el {date}.', hefsekOpen: 'Ya se puede anotar el hefsek tahará. Toque el día en que se hizo.', earlyArmed: 'Está abierto anotar un hefsek anticipado, desde el {date}.',
     immersionIs: 'Noche de inmersión: {date}, después de la salida de las estrellas.', immersionPassed: 'La noche de inmersión fue el {date}.',
@@ -287,7 +287,7 @@ export const calendarStrings = defineStrings({
   },
   ru: {
     wholeDay: 'Ночь и день', gridHint: 'Стрелки переходят между днями, Enter открывает день.', skippingMore: 'При такой закономерности начало сдвигается на один день в каждом еврейском месяце. Расчёт другой, и только раввин может сказать, установлен ли весет.', record: 'Записать', today: 'Сегодня',
-    previousMonth: 'Предыдущий месяц', nextMonth: 'Следующий месяц', toToday: 'К текущему месяцу', menu: 'Действия', legend: 'Что означают цвета',
+    previousMonth: 'Предыдущий месяц', nextMonth: 'Следующий месяц', toToday: 'К текущему месяцу', menu: 'Действия', legend: 'Что означают цвета', bandSeparation: 'Отдаление', legendPossible: 'Первый день, когда можно записать эфсек', legendOngoing: 'Эфсек ещё не записан',
     welcome: 'Добро пожаловать. Нажмите на день, когда началось последнее кровотечение. Более ранние можно добавить потом.',
     canHefsek: 'Эфсек таара можно записать с {date}.', hefsekOpen: 'Эфсек таара можно записать. Нажмите на день, когда он был сделан.', earlyArmed: 'Открыта запись раннего эфсека, с {date}.',
     immersionIs: 'Ночь окунания: {date}, после выхода звёзд.', immersionPassed: 'Ночь окунания была {date}.',

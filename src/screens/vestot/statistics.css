@@ -56,3 +56,4 @@
 .chart-values dt { display: flex; align-items: center; gap: 0.45rem; color: var(--muted); font-size: 0.9rem; }
 .chart-values .bar { height: 1rem; }
 .chart-values dd { font-weight: 600; }
+.chart-fold { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; padding: 0.8rem 0.9rem 1rem; }

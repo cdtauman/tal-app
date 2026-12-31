@@ -7,7 +7,8 @@
   --surface: #ffffff;
   --sunken: #efeae3;
   --ink: #17302f;
-  --muted: #566867;
+  /* At least 4.5 to 1 also on the days that are coloured in the calendar. */
+  --muted: #4e5f5e;
   --line: #ddd6cc;
   /* Around what can be filled in or switched: at least 3 to 1 against what is next to it. */
   --edge: #848d8b;
@@ -141,7 +142,7 @@ a { color: var(--deep); }
 .button-quiet { border-color: var(--line); background: var(--surface); }
 .button-danger { background: var(--danger); color: var(--on-danger); }
 .button-plain { color: var(--deep); padding-inline: 0.5rem; }
-.button:disabled { opacity: 0.45; cursor: default; }
+.button:disabled { background: var(--sunken); color: var(--muted); border-color: var(--line); cursor: default; }
 .button:active:not(:disabled) { filter: brightness(0.93); }
 .icon-button { display: inline-grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 50%; flex: none; }
 .icon-button:active { background: color-mix(in srgb, currentColor 14%, transparent); }
@@ -169,9 +170,19 @@ a { color: var(--deep); }
 
 .toggle, .checkbox { display: flex; align-items: center; gap: 0.8rem; min-height: 3rem; padding: 0.5rem 1rem; cursor: pointer; }
 .is-disabled { opacity: 0.5; cursor: default; }
-input[type='checkbox'], input[type='radio'] { accent-color: var(--deep); width: 1.25rem; height: 1.25rem; margin: 0; flex: none; }
+input[type='checkbox'], input[type='radio'] {
+  appearance: none; width: 1.35rem; height: 1.35rem; margin: 0; flex: none; display: grid; place-items: center;
+  background: var(--surface); border: 1.5px solid var(--edge); border-radius: 0.35rem; transition: background 0.12s, border-color 0.12s;
+}
+input[type='radio'] { border-radius: 50%; }
+input[type='checkbox']:checked { background: var(--deep); border-color: var(--deep); }
+input[type='radio']:checked { border-color: var(--deep); }
+input[type='checkbox']:not([role='switch']):checked::after {
+  content: ''; width: 0.35rem; height: 0.7rem; margin-top: -0.15rem; border: solid var(--on-deep); border-width: 0 2.5px 2.5px 0; rotate: 45deg;
+}
+input[type='radio']:checked::after { content: ''; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--deep); }
 .toggle input {
-  appearance: none; width: 2.9rem; height: 1.7rem; border-radius: 1rem; background: var(--edge); position: relative; transition: background 0.15s;
+  display: block; width: 2.9rem; height: 1.7rem; border: 0; border-radius: 1rem; background: var(--edge); position: relative; transition: background 0.15s;
 }
 .toggle input::after {
   content: ''; position: absolute; inset-block: 0.2rem; inset-inline-start: 0.2rem; width: 1.3rem; border-radius: 50%;
@@ -188,7 +199,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--deep); width: 
 .segmented { display: flex; flex-wrap: wrap; background: var(--sunken); border-radius: var(--r-l); padding: 0.2rem; min-width: 0; }
 .segmented label { flex: 1 1 auto; position: relative; min-width: min-content; }
 .segmented input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-.segmented span { display: grid; place-items: center; min-height: 2.75rem; padding: 0.3rem 0.35rem; border-radius: var(--r-l); font-size: 0.92rem; text-align: center; }
+.segmented span { display: grid; place-items: center; min-height: 2.75rem; padding: 0.3rem 0.35rem; border-radius: var(--r-l); font-size: min(0.92rem, 4.2vw); text-align: center; }
 .segmented input:checked + span { background: var(--surface); color: var(--deep); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
 .segmented input:focus-visible + span { outline: 3px solid var(--deep); }
 
@@ -197,7 +208,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--deep); width: 
 .field input, .field select, .field textarea {
   width: 100%; min-height: 2.9rem; padding: 0.55rem 0.8rem; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-s);
 }
-.field textarea { resize: vertical; }
+/* It grows with what is written, so there is no handle to drag. */
+.field textarea { resize: none; field-sizing: content; min-height: 6.5rem; max-height: 50dvh; }
 .field select {
   appearance: none; padding-inline-end: 2.4rem; text-overflow: ellipsis;
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50% 62%, transparent 62%), linear-gradient(-45deg, transparent 50%, var(--muted) 50% 62%, transparent 62%);

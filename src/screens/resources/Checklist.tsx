@@ -25,7 +25,7 @@ export function Checklist() {
   return (
     <>
       <h2>{t.checklistTitle}</h2>
-      {!CHECKLIST_APPROVED && <Notice tone="warning">{t.notApproved}</Notice>}
+      {!CHECKLIST_APPROVED && <Notice>{t.notApproved}</Notice>}
       <div class="progress">
         <p>{done === ALL.length ? t.allDone : progress}</p>
         <progress value={done} max={ALL.length} aria-label={progress} />

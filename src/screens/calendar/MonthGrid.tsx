@@ -1,5 +1,5 @@
 /** The month: seven columns, with the night and the day of every date drawn to scale. */
-import { useEffect, useMemo, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { civilFromDay, hebrewFromDay, timeFromMinutes, weekdayOfDay, type EngineResult } from '../../../engine/src/index.ts';
 import type { AppData } from '../../core/model.ts';
 import { civilDateText, hebrewDayText, hebrewMonthName, hebrewOfDay, weekdayShort, weekdayText } from '../../i18n/dates.ts';
@@ -97,6 +97,18 @@ export function MonthGrid({ month, today, cursor, data, result, bands, immersion
     grid.current?.querySelector<HTMLElement>(`[data-day="${cursor}"]`)?.focus();
   }, [cursor, month]);
 
+  // The weeks come in from the side that time moves from.
+  const before = useRef(first);
+  useLayoutEffect(() => {
+    const from = before.current;
+    before.current = first;
+    if (from === first || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const side = (first > from) === rtl ? -1 : 1;
+    grid.current?.querySelectorAll('.week').forEach((week) => {
+      week.animate([{ transform: `translateX(${side * 14}%)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    });
+  }, [first]);
+
   const onKeyDown = (e: KeyboardEvent): void => {
     const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
     const back = rtl ? 'ArrowRight' : 'ArrowLeft';
@@ -162,7 +174,7 @@ export function MonthGrid({ month, today, cursor, data, result, bands, immersion
                 </button>
               );
             })}
-            <span class="sky" style={{ background: skyGradient(days, rtl) }} />
+            {laneCount > 0 && <span class="sky" style={{ background: skyGradient(days, rtl) }} />}
             {lanes.map((b) => <BandBar key={`${b.kind}${b.start}${b.custom?.id ?? ''}`} b={b} />)}
           </div>
         );

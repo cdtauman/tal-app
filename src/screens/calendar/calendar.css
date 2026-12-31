@@ -20,12 +20,12 @@
 [dir='rtl'] .turn-on svg, [dir='ltr'] .turn-back svg { transform: scaleX(-1); }
 
 /* The month: every week is one surface, and its nights and days are drawn to scale. ----------------- */
-.month { max-width: 64rem; margin-inline: auto; border-block: 1px solid var(--line); background: var(--surface); container-type: inline-size; }
+.month { max-width: 64rem; margin-inline: auto; border-block: 1px solid var(--line); background: var(--surface); container-type: inline-size; overflow-x: clip; }
 .weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; color: var(--muted); font-size: 0.82rem; padding-block: 0.3rem; }
 .week {
   --lane-h: 1.35rem;
   /* The strip of nights and days closes the week, and the onot stand on it. */
-  --sky-h: calc(0.45rem + var(--lanes) * var(--lane-h) + 0.1rem);
+  --sky-h: calc(min(1, var(--lanes)) * 0.55rem + var(--lanes) * var(--lane-h));
   position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line);
 }
 .day {

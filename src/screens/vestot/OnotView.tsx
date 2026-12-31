@@ -32,10 +32,10 @@ function KindSection({ kind, onot, open }: { kind: OnahKind; onot: readonly Expe
           })}
         </p>
       )}
-      {onot.length === 0 ? <Empty>{t.none}</Empty> : (
+      {onot.length > 0 && (
         <div class="rows">
           {onot.map((o) => (
-            <OnahCard key={`${o.orZarua}${o.first}${open}`} onah={o} open={open} passed={o.to.day < today} />
+            <OnahCard key={`${o.orZarua}${o.first}${open}`} onah={o} open={open} passed={o.to.day < today} grouped />
           ))}
         </div>
       )}
@@ -85,15 +85,18 @@ export function OnotView() {
   const cal = texts(calendarStrings);
   const [details, setDetails] = useState(false);
   const [adding, setAdding] = useState(false);
+  // A kind with nothing in it is only named, in one line at the end.
+  const filled = (kind: OnahKind): boolean => result.expected.some((o) => o.kind === kind) || (kind === 'fixed' && result.fixed !== null);
+  const empty = [...KINDS.filter((kind) => !filled(kind)).map((kind) => kindName(kind)), ...(data.customOnot.length === 0 ? [c.custom] : [])];
   return (
     <>
       {allPassed(result, todayHere(data)) && <Notice tone="warning">{cal.allPassed}</Notice>}
       {data.settings.manualMode && <Notice tone="warning">{t.manual}</Notice>}
       <div class="rows"><Toggle label={t.showDetails} checked={details} onChange={setDetails} /></div>
-      {KINDS.map((kind) => <KindSection key={kind} kind={kind} open={details} onot={result.expected.filter((o) => o.kind === kind)} />)}
+      {KINDS.filter(filled).map((kind) => <KindSection key={kind} kind={kind} open={details} onot={result.expected.filter((o) => o.kind === kind)} />)}
       <section class="section">
-        <h2 class="kind-title"><KindMark kind="custom" />{c.custom}</h2>
-        {data.customOnot.length === 0 ? <Empty>{t.none}</Empty> : (
+        {data.customOnot.length > 0 && <h2 class="kind-title"><KindMark kind="custom" />{c.custom}</h2>}
+        {data.customOnot.length > 0 && (
           <div class="rows">
             {data.customOnot.map((o) => {
               const times = customOnahTimes(o, activeLocation(data));
@@ -105,6 +108,7 @@ export function OnotView() {
             })}
           </div>
         )}
+        {!data.settings.manualMode && empty.length > 0 && <Empty>{fill(t.noneNow, { kinds: empty.join(', ') })}</Empty>}
         <div class="button-row"><Button icon="plus" onClick={() => setAdding(true)}>{cal.customNew}</Button></div>
       </section>
       <Answers />

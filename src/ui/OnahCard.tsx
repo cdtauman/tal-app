@@ -36,17 +36,23 @@ export const onahTitle = (o: ExpectedOnah): string => (o.orZarua ? texts(common)
 /** Night, day or both. */
 const onahPartText = (o: ExpectedOnah): string => (o.first === o.last ? partName(onahPart(o.first)) : texts(calendarStrings).wholeDay);
 
-export function OnahCard({ onah, open: startOpen = false, passed = false }: { onah: ExpectedOnah; open?: boolean; passed?: boolean }) {
+export function OnahCard({ onah, open: startOpen = false, passed = false, grouped = false }: {
+  onah: ExpectedOnah; open?: boolean; passed?: boolean;
+  /** Under a title that already names the kind, so only what differs is written. */
+  grouped?: boolean;
+}) {
   const { result } = useStore();
   const [open, setOpen] = useState(startOpen);
   const uncertain = onah.policies.filter((key) => POLICY[key].confidence !== 'confirmed');
   return (
     <article class="onah">
       <button type="button" class="onah-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <KindMark kind={onah.orZarua ? 'orZarua' : onah.kind} />
+        {!grouped && <KindMark kind={onah.orZarua ? 'orZarua' : onah.kind} />}
         <span class="row-text">
           <span class="onah-name">
-            <strong>{onahTitle(onah)}</strong> <span>{onahPartText(onah)}</span>
+            {grouped
+              ? <><strong>{onahPartText(onah)}</strong>{onah.orZarua && <span class="onah-tag"><KindMark kind="orZarua" />{texts(common).orZarua}</span>}</>
+              : <><strong>{onahTitle(onah)}</strong> <span>{onahPartText(onah)}</span></>}
             {passed && <span class="passed">{texts(vestotStrings).passed}</span>}
           </span>
           <span class="onah-time num">{spanBrief(onah.from, onah.to)}</span>
@@ -54,7 +60,7 @@ export function OnahCard({ onah, open: startOpen = false, passed = false }: { on
         <span class="onah-why">{texts(calendarStrings).why}</span>
       </button>
       {open && (
-        <div class="onah-reasons">
+        <div class={`onah-reasons${grouped ? ' is-grouped' : ''}`}>
           {/* The Hebrew date is not the civil one when the onah begins in the evening. */}
           <p><strong>{hebrewOfDay(onahDay(onah.first))}</strong><br />{spanText(onah.from, onah.to)}</p>
           {explainOnah(onah, result.cycles).map((line) => <p key={line}>{line}</p>)}

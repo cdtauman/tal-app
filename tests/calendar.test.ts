@@ -190,3 +190,18 @@ test('a part of the day stands for an hour inside the same onah', () => {
     assert.equal(onahOfTime(day, startOfPart(part, day, beitShemesh)!, beitShemesh), onah, part);
   }
 });
+
+test('days without a hefsek are marked as going on, only today and only until a hefsek or a new sighting', () => {
+  const data = sample();
+  const today = dayFromIso('2026-10-01');
+  const result = compute(toEvents(data.cycles), data.settings.rules);
+  const niddah = allBands(data, result, today).filter((b) => b.kind === 'niddah');
+  assert.deepEqual(niddah.map((b) => b.ongoing ?? false), [false, false, true]);
+  const words = (iso: string) => dayInfo(dayFromIso(iso), data, result, new Map(), today).words;
+  assert.ok(words('2026-10-01').includes('ongoing'));
+  assert.ok(!words('2026-09-30').includes('ongoing') && !words('2026-10-02').includes('ongoing'));
+  data.cycles[2]!.hefsek = { id: 'hc', date: '2026-10-04' };
+  const closed = compute(toEvents(data.cycles), data.settings.rules);
+  assert.ok(!dayInfo(today, data, closed, new Map(), today).words.includes('ongoing'));
+  assert.ok(allBands(data, closed, today).every((b) => !b.ongoing));
+});

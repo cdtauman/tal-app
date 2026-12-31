@@ -70,6 +70,8 @@ export interface Band {
   end: number;
   onah?: ExpectedOnah;
   custom?: CustomOnah;
+  /** No hefsek was recorded yet: it is drawn up to today, and its end is not known. */
+  ongoing?: boolean;
 }
 
 const position = (m: { day: number; minutes: number }): number => m.day + m.minutes / 1440;
@@ -104,7 +106,7 @@ export function allBands(data: AppData, result: EngineResult, today: number): Ba
     const next = result.cycles[i + 1];
     if (c.hefsekDay === undefined) {
       const until = next ? next.day : Math.max(today + 1, Math.floor(started) + 1);
-      out.push({ kind: 'niddah', start: started, end: until });
+      out.push({ kind: 'niddah', start: started, end: until, ...(next ? {} : { ongoing: true }) });
       return;
     }
     const hefsek = position(sunset(c.hefsekDay, c.sighting.location));
@@ -163,7 +165,7 @@ export function weekBands(bands: readonly Band[], firstDay: number): { backgroun
 
 export type DayWord =
   | 'sighting' | 'hefsek' | 'hefsekPossible' | 'immersion' | 'immersionPostponed' | 'mikvehClosed' | 'ovulation'
-  | 'summerTime' | 'winterTime';
+  | 'summerTime' | 'winterTime' | 'ongoing';
 
 export interface DayInfo {
   day: number;
@@ -175,8 +177,10 @@ export interface DayInfo {
   sun: { rise: number; set: number } | null;
 }
 
-export function dayInfo(day: number, data: AppData, result: EngineResult, earlierImmersions: ReadonlyMap<string, number> = new Map()): DayInfo {
+export function dayInfo(day: number, data: AppData, result: EngineResult, earlierImmersions: ReadonlyMap<string, number> = new Map(), today?: number): DayInfo {
   const words: DayWord[] = [];
+  const latest = result.cycles[result.cycles.length - 1];
+  if (day === today && latest && latest.hefsekDay === undefined && dayFromIso(latest.sighting.date) < day) words.push('ongoing');
   for (const c of result.cycles) {
     if (dayFromIso(c.sighting.date) === day) words.push('sighting');
     if (c.hefsekDay === day) words.push('hefsek');

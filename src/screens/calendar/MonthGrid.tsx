@@ -46,6 +46,10 @@ function skyGradient(days: readonly DayInfo[], rtl: boolean): string {
 const percent = (x: number): string => `${((x / 7) * 100).toFixed(3)}%`;
 const placed = (b: PlacedBand): Record<string, string> => ({ insetInlineStart: percent(b.from), width: percent(b.to - b.from) });
 
+/** Where days without a hefsek reach today the colour fades out, since nothing has ended there. */
+const fade = (b: PlacedBand): Record<string, string> =>
+  (b.ongoing && !b.continuesAfter ? { '--solid': `${(100 - Math.min(100, 85 / (b.to - b.from))).toFixed(2)}%` } : {});
+
 /** Wall-clock time at a band's edge. */
 const edgeTime = (position: number): string => timeFromMinutes(Math.round((position - Math.floor(position)) * 1440) % 1440);
 
@@ -84,7 +88,7 @@ export function MonthGrid({ month, today, cursor, data, result, bands, immersion
   const grid = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const { first, last } = monthRange(month);
-  const weeks = useMemo(() => monthWeeks(month).map((days) => days.map((d) => dayInfo(d, data, result, immersions))), [month, data, result, immersions]);
+  const weeks = useMemo(() => monthWeeks(month).map((days) => days.map((d) => dayInfo(d, data, result, immersions, today))), [month, data, result, immersions, today]);
   const markAbroad = data.settings.holidays === 'both';
 
   useEffect(() => {
@@ -121,7 +125,7 @@ export function MonthGrid({ month, today, cursor, data, result, bands, immersion
         const { background, lanes, laneCount } = weekBands(bands, days[0]!.day);
         return (
           <div class="week" key={days[0]!.day} style={{ '--lanes': String(laneCount) }}>
-            {background.map((b) => <span key={`${b.kind}${b.start}`} class={`wash wash-${b.kind}`} style={placed(b)} />)}
+            {background.map((b) => <span key={`${b.kind}${b.start}`} class={`wash wash-${b.kind}${b.ongoing && !b.continuesAfter ? ' is-ongoing' : ''}`} style={{ ...placed(b), ...fade(b) }} />)}
             {days.map((d) => {
               const h = hebrewFromDay(d.day);
               const civil = civilFromDay(d.day);

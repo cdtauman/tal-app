@@ -53,12 +53,15 @@
 .word-immersion { color: var(--deep); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
 .word-mikvehClosed, .word-immersionPostponed { color: var(--danger); }
 .day-star { color: var(--k-interval); line-height: 0; }
-.word-ongoing, .word-summerTime, .word-winterTime { color: var(--muted); font-weight: 500; }
+.word-ongoing { color: var(--k-niddah-ink); font-weight: 600; }
+.word-summerTime, .word-winterTime { color: var(--muted); font-weight: 500; }
 .day-marks { display: flex; gap: 0.15rem; font-size: 0.85rem; }
 
 .wash, .band, .sky { position: absolute; pointer-events: none; }
 .wash { inset-block: 0; }
 .wash-niddah { background: var(--k-niddah); }
+.wash-niddah.is-ongoing { background: linear-gradient(to right, var(--k-niddah) var(--solid), transparent); }
+[dir='rtl'] .wash-niddah.is-ongoing { background: linear-gradient(to left, var(--k-niddah) var(--solid), transparent); }
 .wash-clean { background: var(--k-clean); }
 .sky { inset-inline: 0; height: 0.3rem; bottom: 0; z-index: 2; }
 .band {

@@ -144,9 +144,9 @@ test('a sighting on or before the day of the hefsek before it is refused, and a 
 test('once every calculated onah is over the calendar says so', () => {
   const data = sample();
   const result = compute(toEvents(data.cycles), data.settings.rules);
-  assert.equal(allPassed(result, dayFromIso('2026-10-01')), false);
-  assert.equal(allPassed(result, dayFromIso('2027-06-01')), true);
-  assert.equal(allPassed(compute([], data.settings.rules), dayFromIso('2027-06-01')), false);
+  assert.equal(allPassed(result, { day: dayFromIso('2026-10-01'), minutes: 0 }), false);
+  assert.equal(allPassed(result, { day: dayFromIso('2027-06-01'), minutes: 0 }), true);
+  assert.equal(allPassed(compute([], data.settings.rules), { day: dayFromIso('2027-06-01'), minutes: 0 }), false);
 });
 
 test('an explanation names a sighting by the date that was written, and says when it was in the evening', () => {

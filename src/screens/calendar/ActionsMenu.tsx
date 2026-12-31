@@ -26,7 +26,7 @@ export function ActionsMenu({ onChoose, onClose, onEarly }: {
   return (
     <Sheet title={t.menu} onClose={onClose}>
       <div class="rows">
-        <Row icon="undo" title={t.menuUndo} value={last ? undoText(last) : t.undoNone} onClick={() => onChoose('undo')} />
+        {last && <Row icon="undo" title={t.menuUndo} value={undoText(last)} onClick={() => onChoose('undo')} />}
         <Row icon="pencil" title={t.noteNew} onClick={() => onChoose('note')} />
         <Row icon="list" title={t.menuNotes} onClick={() => { onClose(); goTo('vestot', 'notes'); }} />
         <Row icon="plus" title={t.customNew} onClick={() => onChoose('custom')} />

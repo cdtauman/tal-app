@@ -3,7 +3,7 @@ import { defineStrings } from '../index.ts';
 /** The frame: tabs, first run, lock screen. */
 export const appStrings = defineStrings({
   he: {
-    tabCalendar: 'הלוח', tabVestot: 'וסתות', tabContact: 'צור קשר', tabResources: 'משאבים', tabSettings: 'הגדרות',
+    tabCalendar: 'הלוח', tabVestot: 'מעקב', tabContact: 'שיתוף', tabResources: 'הכנה', tabSettings: 'הגדרות',
     lockNow: 'נעילה', readNotice: 'מה זה אומר',
     unlockTitle: 'הקלידי את הקוד', code: 'קוד', unlock: 'פתיחה', wrongCode: 'הקוד שגוי. נסי שוב.',
     useFingerprint: 'פתיחה בטביעת אצבע', fingerprintPrompt: 'פתיחת האפליקציה', forgot: 'שכחתי את הקוד',
@@ -14,7 +14,7 @@ export const appStrings = defineStrings({
     tryAgain: 'ניסיון נוסף', loading: 'טעינה',
   },
   en: {
-    tabCalendar: 'Calendar', tabVestot: 'Vesatot', tabContact: 'Contact', tabResources: 'Resources', tabSettings: 'Settings',
+    tabCalendar: 'Calendar', tabVestot: 'Tracking', tabContact: 'Sharing', tabResources: 'Preparation', tabSettings: 'Settings',
     lockNow: 'Lock now', readNotice: 'What this means',
     unlockTitle: 'Enter your code', code: 'Code', unlock: 'Open', wrongCode: 'That code is not right. Try again.',
     useFingerprint: 'Open with fingerprint', fingerprintPrompt: 'Open the app', forgot: 'I forgot the code',
@@ -25,7 +25,7 @@ export const appStrings = defineStrings({
     tryAgain: 'Try again', loading: 'Loading',
   },
   fr: {
-    tabCalendar: 'Calendrier', tabVestot: 'Vesatot', tabContact: 'Contact', tabResources: 'Ressources', tabSettings: 'Réglages',
+    tabCalendar: 'Calendrier', tabVestot: 'Suivi', tabContact: 'Partage', tabResources: 'Préparation', tabSettings: 'Réglages',
     lockNow: 'Verrouiller', readNotice: 'Ce que cela veut dire',
     unlockTitle: 'Saisissez votre code', code: 'Code', unlock: 'Ouvrir', wrongCode: 'Code incorrect. Réessayez.',
     useFingerprint: 'Ouvrir avec l’empreinte', fingerprintPrompt: 'Ouvrir l’application', forgot: 'J’ai oublié le code',
@@ -36,7 +36,7 @@ export const appStrings = defineStrings({
     tryAgain: 'Réessayer', loading: 'Chargement',
   },
   es: {
-    tabCalendar: 'Calendario', tabVestot: 'Vesatot', tabContact: 'Contacto', tabResources: 'Recursos', tabSettings: 'Ajustes',
+    tabCalendar: 'Calendario', tabVestot: 'Registro', tabContact: 'Compartir', tabResources: 'Preparación', tabSettings: 'Ajustes',
     lockNow: 'Bloquear ahora', readNotice: 'Qué significa',
     unlockTitle: 'Escriba su código', code: 'Código', unlock: 'Abrir', wrongCode: 'El código no es correcto. Inténtelo de nuevo.',
     useFingerprint: 'Abrir con la huella', fingerprintPrompt: 'Abrir la aplicación', forgot: 'Olvidé el código',
@@ -47,7 +47,7 @@ export const appStrings = defineStrings({
     tryAgain: 'Intentar de nuevo', loading: 'Cargando',
   },
   ru: {
-    tabCalendar: 'Календарь', tabVestot: 'Весатот', tabContact: 'Связь', tabResources: 'Ресурсы', tabSettings: 'Настройки',
+    tabCalendar: 'Календарь', tabVestot: 'Журнал', tabContact: 'Отправка', tabResources: 'Подготовка', tabSettings: 'Настройки',
     lockNow: 'Заблокировать', readNotice: 'Что это значит',
     unlockTitle: 'Введите код', code: 'Код', unlock: 'Открыть', wrongCode: 'Неверный код. Попробуйте ещё раз.',
     useFingerprint: 'Открыть по отпечатку', fingerprintPrompt: 'Открыть приложение', forgot: 'Я забыла код',

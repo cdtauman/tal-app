@@ -7,8 +7,9 @@ import { hebrewOfDay, isoText } from '../../i18n/dates.ts';
 import { currentLang, fill, languageInfo, plural, texts } from '../../i18n/index.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { statisticsStrings } from '../../i18n/strings/statistics.ts';
-import { axisTicks, datesRange, daysOf, highestOf, SERIES, type Series } from '../../logic/statistics.ts';
-import { Checkbox, Empty, Field, More, Section, Segmented } from '../../ui/kit.tsx';
+import { axisTicks, datesRange, daysOf, highestOf, medicalLength, SERIES, type Series } from '../../logic/statistics.ts';
+import { Checkbox, Empty, Field, More, Segmented } from '../../ui/kit.tsx';
+import { Fold } from '../settings/parts.tsx';
 import './statistics.css';
 
 const number = (n: number): string => n.toLocaleString(languageInfo(currentLang()).locale);
@@ -36,7 +37,6 @@ function Card({ series, summary, scale }: { series: 'bleeding' | 'niddah' | 'len
           </div>
           <ul class="stat-facts">
             <li>{range(summary)}</li>
-            <li>{fill(t.deviation, { n: number(summary.deviation) })}</li>
             <li>{plural(t.fromCycles, summary.count)}</li>
           </ul>
         </>
@@ -145,6 +145,7 @@ function DataTable({ cycles, startOf }: { cycles: readonly CycleStats[]; startOf
 function Results({ range, stored }: { range: StatsRange; stored: readonly StoredCycle[] }) {
   const store = useStore();
   const t = texts(statisticsStrings);
+  const [chart, setChart] = useState(false);
   const [hidden, setHidden] = useState<readonly Series[]>([]);
   const s = statistics(store.result.cycles, range);
   if (s.cycles.length === 0) return <Empty>{t.emptyRange}</Empty>;
@@ -157,14 +158,14 @@ function Results({ range, stored }: { range: StatsRange; stored: readonly Stored
       <div class="stat-cards">
         <Card series="bleeding" summary={s.bleeding} scale={scale} />
         <Card series="niddah" summary={s.niddah} scale={scale} />
-        <Card series="length" summary={s.length} scale={scale} />
+        <Card series="length" summary={medicalLength(s.length)} scale={scale} />
       </div>
-      {/* With one cycle there is no range and no average to explain. */}
-      {s.cycles.length > 1 && <p class="hint">{t.stripHint}</p>}
       <More title={texts(common).how}>
-        <ul class="stack">{[t.howBleeding, t.howNiddah, t.howLength, t.howClean, t.howDeviation].map((x) => <li key={x}>{x}</li>)}</ul>
+        <ul class="stack">{[t.howBleeding, t.howNiddah, t.howLength, t.howClean].map((x) => <li key={x}>{x}</li>)}</ul>
       </More>
-      <Section title={t.chart} hint={t.chartHint}>
+      <div class="rows">
+      <Fold title={t.chart} open={chart} onToggle={() => setChart(!chart)}>
+        <p class="hint">{t.chartHint}</p>
         <div class="series-choice" role="group" aria-label={t.series}>
           {SERIES.map((x) => (
             <div key={x}>
@@ -177,8 +178,9 @@ function Results({ range, stored }: { range: StatsRange; stored: readonly Stored
           ))}
         </div>
         {visible.length === 0 ? <Empty>{t.noSeries}</Empty> : <Chart cycles={s.cycles} visible={visible} startOf={startOf} />}
-        <DataTable cycles={s.cycles} startOf={startOf} />
-      </Section>
+      </Fold>
+      </div>
+      <DataTable cycles={s.cycles} startOf={startOf} />
     </>
   );
 }

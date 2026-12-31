@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { Contact } from '../../core/model.ts';
+import { OWNER } from '../../config.ts';
 import { useStore } from '../../core/store.ts';
 import { fill, texts } from '../../i18n/index.ts';
 import { common } from '../../i18n/strings/common.ts';
@@ -39,7 +40,7 @@ export function ContactScreen() {
         <div class="rows">
           <Row icon="mail" title={t.askRabbi} value={t.askRabbiHint} onClick={() => setOpened('rabbi')} />
           <Row icon="share" title={t.partner} value={t.partnerHint} onClick={() => setOpened('partner')} />
-          <Row icon="info" title={t.support} value={t.supportHint} onClick={() => setOpened('support')} />
+          {OWNER.supportEmail && <Row icon="info" title={t.support} value={t.supportHint} onClick={() => setOpened('support')} />}
         </div>
       </Section>
       <Section title={t.files}>

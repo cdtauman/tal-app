@@ -1,4 +1,5 @@
 /** Everything about one day, and everything that can be recorded on it. */
+import { useState } from 'preact/hooks';
 import { checkHefsek, dayFromIso, isoFromDay, onahDay, onahOfTime, onahPart } from '../../../engine/src/index.ts';
 import { newId, type CheckMark, type StoredCycle } from '../../core/model.ts';
 import { useStore } from '../../core/store.ts';
@@ -84,9 +85,22 @@ export function DaySheet({ day, bands, early, onEarly, open, onClose }: {
   const facts = [...info.words.filter((w) => w !== 'sighting' && w !== 'hefsek' && w !== 'hefsekPossible').map(wordText),
     ...info.holidays.map((h) => holidayText(h, data.settings.holidays === 'both'))];
 
+  const future = day > todayHere(data);
+  const last = data.cycles[data.cycles.length - 1];
+  const [adding, setAdding] = useState(false);
+
+  // One thing to record at most, and nothing on a day that has not come.
   let main: preact.ComponentChildren = null;
   if (store.calculation.error) main = null;
-  else if (next.action === 'hefsek') {
+  else if (last && date < last.date) {
+    // Before the latest sighting only an earlier one can be missing, and not between a sighting and its hefsek.
+    const before = data.cycles.filter((x) => x.date <= date).pop();
+    const within = before && (before.date === date || (before.hefsek !== undefined && date <= before.hefsek.date));
+    main = !within && <Button icon="plus" onClick={() => open({ type: 'newSighting', day })}>{t.addEarlier}</Button>;
+  } else if (future) {
+    main = next.action === 'hefsek' && day === next.earliestDay && !data.settings.minhagPending
+      && <p class="hint">{fill(t.tooEarlyHefsek, { date: shownDate(day) })}</p>;
+  } else if (next.action === 'hefsek') {
     const checked = checkHefsek(result, day);
     const check = checked === 'needsOverride' && data.settings.minhagPending ? 'ok' : checked;
     main = check === 'ok' || (check === 'needsOverride' && early)
@@ -103,20 +117,18 @@ export function DaySheet({ day, bands, early, onEarly, open, onClose }: {
       );
   } else {
     const after = next.afterSunsetOf;
-    const last = data.cycles[data.cycles.length - 1];
     // Said here, before a form is filled in for nothing, together with what can be done instead.
-    const tooEarly = after !== null && day <= after;
-    main = (
-      <>
-        {(after === null || day >= after) && (
-          <Button kind={clean === null && !tooEarly ? 'primary' : 'quiet'} icon="plus" onClick={() => open({ type: 'newSighting', day })}>{t.recordSighting}</Button>
-        )}
-        {tooEarly && <p class="hint">{fill(t.tooEarlySighting, { date: shownDate(after) })}</p>}
-        {tooEarly && last?.hefsek && date >= last.hefsek.date && (
-          <More title={t.sawSighting}><TooEarlyChoices cycle={last} day={day} open={open} /></More>
-        )}
-      </>
-    );
+    const why = after !== null && <p class="hint">{fill(t.tooEarlySighting, { date: shownDate(after) })}</p>;
+    if (after === null || day >= after) {
+      main = (
+        <>
+          <Button kind={clean === null && day !== after ? 'primary' : 'quiet'} icon="plus" onClick={() => open({ type: 'newSighting', day })}>{t.recordSighting}</Button>
+          {day === after && why}
+        </>
+      );
+    } else if (last?.hefsek && date >= last.hefsek.date) {
+      main = <More title={t.sawSighting}>{why}<TooEarlyChoices cycle={last} day={day} open={open} /></More>;
+    } else main = why;
   }
 
   // On the night of the immersion, and on a night it was moved from: why it was moved.
@@ -134,6 +146,7 @@ export function DaySheet({ day, bands, early, onEarly, open, onClose }: {
           <p key={p.eveningDay}>{fill(p.reason === 'expectedOnah' ? t.postponedOnah : t.postponedFast, { date: shownDate(p.eveningDay) })}</p>
         ))}
         {clean !== null && <p>{fill(t.cleanDay, { n: clean })}</p>}
+        {info.words.includes('ovulation') && <p class="hint">{t.ovulationNote}</p>}
       </div>
       {/* On a clean day the checks are what she came for. */}
       {clean !== null && <Checks day={day} />}
@@ -166,18 +179,20 @@ export function DaySheet({ day, bands, early, onEarly, open, onClose }: {
           {observations.map((o) => (
             <Row
               key={o.id} icon="info" title={o.text || observationName(o.type)}
-              value={o.answered ? `${observationName(o.type)}, ${t.obsAnswered}` : observationName(o.type)}
+              value={[o.text && observationName(o.type), o.answered && t.obsAnswered].filter(Boolean).join(', ')}
               onClick={() => open({ type: 'observation', id: o.id, day })}
             />
           ))}
         </div>
       )}
       {empty && <p class="hint">{t.nothing}</p>}
-      <div class="button-row">
-        <Button icon="plus" onClick={() => open({ type: 'note', day })}>{t.addNote}</Button>
-        <Button icon="plus" onClick={() => open({ type: 'custom', day })}>{t.addCustom}</Button>
-        <Button icon="plus" onClick={() => open({ type: 'observation', day })}>{t.addObservation}</Button>
-      </div>
+      {adding ? (
+        <div class="rows">
+          <Row icon="pencil" title={t.addNote} onClick={() => open({ type: 'note', day })} />
+          <Row icon="plus" title={t.addCustom} onClick={() => open({ type: 'custom', day })} />
+          <Row icon="info" title={t.addObservation} onClick={() => open({ type: 'observation', day })} />
+        </div>
+      ) : <div><Button icon="plus" onClick={() => setAdding(true)}>{c.add}</Button></div>}
     </Sheet>
   );
 }

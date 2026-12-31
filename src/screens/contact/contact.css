@@ -10,3 +10,5 @@
 .import-problems { display: grid; gap: 0.35rem; }
 .contact-row { display: flex; align-items: center; }
 .contact-row .row { flex: 1; min-width: 0; }
+.import-example { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; margin-top: 0.6rem; font-variant-numeric: tabular-nums; }
+.import-example dt { color: var(--muted); font-size: 0.87rem; }

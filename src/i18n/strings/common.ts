@@ -8,7 +8,7 @@ export const common = defineStrings({
     date: 'תאריך', time: 'שעה', name: 'שם', text: 'טקסט', today: 'היום', saved: 'נשמר', optional: 'לא חובה',
     night: 'לילה', day: 'יום', nightOnah: 'עונת לילה', dayOnah: 'עונת יום',
     onahBeinonit: 'עונה בינונית', dayOfMonth: 'יום החודש', interval: 'הפלגה', fixed: 'וסת קבוע', orZarua: 'אור זרוע',
-    custom: 'עונה מותאמת', separation: 'זמן פרישה', note: 'הערה', niddah: 'ימי נידה', clean: 'שבעה נקיים',
+    custom: 'זמן פרישה שהוספת', separation: 'זמן פרישה', note: 'הערה', niddah: 'ימי נידה', clean: 'שבעה נקיים',
     
     letterNote: '✎',
     sighting: 'ראייה', hefsek: 'הפסק טהרה', immersion: 'טבילה', ovulation: 'ביוץ משוער', birth: 'לידה או הפלה',
@@ -19,7 +19,7 @@ export const common = defineStrings({
     testNotice:
       'רב עוד לא בדק את החישובים. אין להסתמך עליהם למעשה, ובכל שאלה פונים לרב. האפליקציה מחשבת לפי כללים ואינה פוסקת.',
     unconfirmedRule: 'כלל שמחכה לאישור רב',
-    saveFailed: 'השינוי האחרון לא נשמר. ייתכן שחסר מקום בטלפון.',
+    saveFailed: 'השינוי האחרון לא נשמר. ייתכן שחסר מקום בטלפון.', leaveTitle: 'לצאת בלי לשמור?', leave: 'יציאה בלי שמירה', stay: 'המשך עריכה', unsavedText: 'מה שכתבת עוד לא נשמר.',
     how: 'איך זה מחושב',
   },
   en: {
@@ -29,7 +29,7 @@ export const common = defineStrings({
     date: 'Date', time: 'Time', name: 'Name', text: 'Text', today: 'Today', saved: 'Saved', optional: 'Optional',
     night: 'Night', day: 'Day', nightOnah: 'Night onah', dayOnah: 'Day onah',
     onahBeinonit: 'Onah beinonit', dayOfMonth: 'Day of the month', interval: 'Interval', fixed: 'Fixed veset',
-    orZarua: 'Or Zarua', custom: 'Custom onah', separation: 'Time of separation', note: 'Note', niddah: 'Days of niddah', clean: 'Seven clean days',
+    orZarua: 'Or Zarua', custom: 'Separation you added', separation: 'Time of separation', note: 'Note', niddah: 'Days of niddah', clean: 'Seven clean days',
     
     letterNote: '✎',
     sighting: 'Sighting', hefsek: 'Hefsek taharah', immersion: 'Immersion', ovulation: 'Estimated ovulation',
@@ -41,7 +41,7 @@ export const common = defineStrings({
     testNotice:
       'A rabbi has not yet checked the calculations. Do not rely on them in practice, and ask a rabbi about any question. The app calculates by rules; it does not give rulings.',
     unconfirmedRule: 'A rule waiting for a rabbi’s approval',
-    saveFailed: 'The last change was not saved on this device. Free up some space and try again.',
+    saveFailed: 'The last change was not saved on this device. Free up some space and try again.', leaveTitle: 'Leave without saving?', leave: 'Leave without saving', stay: 'Stay here', unsavedText: 'What you wrote has not been saved.',
     how: 'How it is worked out',
   },
   fr: {
@@ -53,7 +53,7 @@ export const common = defineStrings({
     optional: 'Facultatif',
     night: 'Nuit', day: 'Jour', nightOnah: 'Ona de nuit', dayOnah: 'Ona de jour',
     onahBeinonit: 'Ona beinonit', dayOfMonth: 'Jour du mois', interval: 'Intervalle', fixed: 'Veset fixe',
-    orZarua: 'Or Zaroua', custom: 'Ona personnalisée', separation: 'Séparation', note: 'Note', niddah: 'Jours de nidda',
+    orZarua: 'Or Zaroua', custom: 'Séparation ajoutée', separation: 'Séparation', note: 'Note', niddah: 'Jours de nidda',
     clean: 'Sept jours de pureté',
     
     letterNote: '✎',
@@ -66,7 +66,7 @@ export const common = defineStrings({
     testNotice:
       'Aucun rabbin n’a encore vérifié les calculs. Ne vous y fiez pas en pratique et adressez toute question à un rabbin. L’application calcule selon des règles ; elle ne tranche pas.',
     unconfirmedRule: 'Règle en attente de l’accord d’un rabbin',
-    saveFailed: 'La dernière modification n’a pas été enregistrée. Libérez de l’espace et réessayez.',
+    saveFailed: 'La dernière modification n’a pas été enregistrée. Libérez de l’espace et réessayez.', leaveTitle: 'Quitter sans enregistrer ?', leave: 'Quitter sans enregistrer', stay: 'Rester ici', unsavedText: 'Ce que vous avez écrit n’est pas enregistré.',
     how: 'Comment c’est calculé',
   },
   es: {
@@ -77,7 +77,7 @@ export const common = defineStrings({
     date: 'Fecha', time: 'Hora', name: 'Nombre', text: 'Texto', today: 'Hoy', saved: 'Guardado', optional: 'Opcional',
     night: 'Noche', day: 'Día', nightOnah: 'Oná de noche', dayOnah: 'Oná de día',
     onahBeinonit: 'Oná beinonit', dayOfMonth: 'Día del mes', interval: 'Intervalo', fixed: 'Véset fijo',
-    orZarua: 'Or Zarúa', custom: 'Oná personalizada', separation: 'Separación', note: 'Nota', niddah: 'Días de nidá', clean: 'Siete días limpios',
+    orZarua: 'Or Zarúa', custom: 'Separación añadida', separation: 'Separación', note: 'Nota', niddah: 'Días de nidá', clean: 'Siete días limpios',
     
     letterNote: '✎',
     sighting: 'Inicio del sangrado', hefsek: 'Hefsek tahará', immersion: 'Inmersión', ovulation: 'Ovulación estimada',
@@ -89,7 +89,7 @@ export const common = defineStrings({
     testNotice:
       'Ningún rabino ha revisado aún los cálculos. No se base en ellos en la práctica y consulte cualquier duda con un rabino. La aplicación calcula según reglas; no dictamina.',
     unconfirmedRule: 'Regla pendiente de la aprobación de un rabino',
-    saveFailed: 'El último cambio no se guardó en el dispositivo. Libere espacio e inténtelo de nuevo.',
+    saveFailed: 'El último cambio no se guardó en el dispositivo. Libere espacio e inténtelo de nuevo.', leaveTitle: '¿Salir sin guardar?', leave: 'Salir sin guardar', stay: 'Quedarse aquí', unsavedText: 'Lo que ha escrito no se ha guardado.',
     how: 'Cómo se calcula',
   },
   ru: {
@@ -101,7 +101,7 @@ export const common = defineStrings({
     optional: 'Необязательно',
     night: 'Ночь', day: 'День', nightOnah: 'Ночная она', dayOnah: 'Дневная она',
     onahBeinonit: 'Она бейнонит', dayOfMonth: 'День месяца', interval: 'Интервал', fixed: 'Постоянный весет',
-    orZarua: 'Ор Заруа', custom: 'Своя она', separation: 'Отдаление', note: 'Заметка', niddah: 'Дни ниды', clean: 'Семь чистых дней',
+    orZarua: 'Ор Заруа', custom: 'Добавленное отдаление', separation: 'Отдаление', note: 'Заметка', niddah: 'Дни ниды', clean: 'Семь чистых дней',
     
     letterNote: '✎',
     sighting: 'Начало кровотечения', hefsek: 'Эфсек таара', immersion: 'Окунание', ovulation: 'Расчётная овуляция',
@@ -113,7 +113,7 @@ export const common = defineStrings({
     testNotice:
       'Раввин ещё не проверил расчёты. Не полагайтесь на них на практике и с любым вопросом обращайтесь к раввину. Приложение считает по правилам и не выносит решений.',
     unconfirmedRule: 'Правило ждёт одобрения раввина',
-    saveFailed: 'Последнее изменение не сохранилось на устройстве. Освободите место и попробуйте снова.',
+    saveFailed: 'Последнее изменение не сохранилось на устройстве. Освободите место и попробуйте снова.', leaveTitle: 'Выйти без сохранения?', leave: 'Выйти без сохранения', stay: 'Остаться', unsavedText: 'Написанное ещё не сохранено.',
     how: 'Как это считается',
   },
 });

@@ -1,7 +1,7 @@
 /** What the month grid shows: days, words, holidays and coloured bands. No texts and no layout here. */
 import {
   civilFromDay, clockChangeOn, dayFromCivil, dayFromHebrew, dayFromIso, daysInMonth, hebrewFromDay, holidaysOn,
-  instantFromLocal, minutesFromTime, nextMonth, NoSunTimesError, onahIndex, onahOfTime, onahTimes, previousMonth, sunrise, sunset,
+  instantFromLocal, localMoment, minutesFromTime, nextMonth, NoSunTimesError, onahIndex, onahOfTime, onahTimes, previousMonth, sunrise, sunset,
   timeFromMinutes, todayIn, weekdayOfDay,
   type EngineResult, type ExpectedOnah, type GeoLocation, type Holiday, type HolidayPlace, type LocalMoment, type OnahIndex,
 } from '../../engine/src/index.ts';
@@ -104,6 +104,7 @@ export const activeLocation = (data: AppData): GeoLocation =>
 
 /** Today by the clock of that place, not of the phone. */
 export const todayHere = (data: AppData): number => todayIn(activeLocation(data).tz);
+export const nowHere = (data: AppData): LocalMoment => localMoment(Date.now(), activeLocation(data).tz);
 
 export function customOnahTimes(o: CustomOnah, location: GeoLocation) {
   return onahTimes(dayFromIso(o.date), o.part, location);
@@ -256,10 +257,11 @@ export type Headline =
   | { type: 'immersion' | 'immersionPassed' | 'nextSighting'; day: number }
   | { type: 'onahToday' | 'nextOnah'; day: number; onot: ExpectedOnah[] };
 
-const minuteOf = (m: { day: number; minutes: number }): number => m.day * 1440 + m.minutes;
+type Minute = Pick<LocalMoment, 'day' | 'minutes'>;
+const minuteOf = (m: Minute): number => m.day * 1440 + m.minutes;
 
 /** One message only: what can be recorded, then the immersion, and after it the onah that is now or comes next. */
-export function headline(result: EngineResult, now: { day: number; minutes: number }, early = false, minhagPending = false): Headline {
+export function headline(result: EngineResult, now: Minute, early = false, minhagPending = false): Headline {
   const { next, immersion } = result;
   if (minhagPending && next.action === 'hefsek') return { type: 'today', day: now.day };
   if (next.action === 'hefsek') {
@@ -280,9 +282,12 @@ export function headline(result: EngineResult, now: { day: number; minutes: numb
   return { type: 'nextOnah', day: first.from.day, onot: ahead.filter((o) => o.first === first.first && o.last === first.last) };
 }
 
+/** Whether something that ends then is already over. */
+export const isOver = (end: Minute, now: Minute): boolean => minuteOf(end) <= minuteOf(now);
+
 /** Nothing is left ahead: the engine calculates only from the latest sighting, and the last of its onot is over. */
-export const allPassed = (result: EngineResult, today: number): boolean =>
-  result.expected.length > 0 && result.expected.every((o) => o.to.day < today);
+export const allPassed = (result: EngineResult, now: Minute): boolean =>
+  result.expected.length > 0 && result.expected.every((o) => isOver(o.to, now));
 
 /** Onot that touch a civil day, earliest first. */
 export const bandsOnDay = (bands: readonly Band[], day: number): Band[] =>

@@ -62,13 +62,22 @@ export function ImportPage({ onBack }: { onBack: () => void }) {
   };
   return (
     <Page
-      title={t.importTitle} onBack={onBack}
+      title={t.importTitle} onBack={onBack} unsaved={text.trim() !== '' && texts(common).unsavedText}
       footer={possible
         ? <Button kind="primary" onClick={add}>{t.importAdd}</Button>
         : <Button kind="primary" disabled={!text.trim() || checked} onClick={() => setChecked(true)}>{t.importCheck}</Button>}
     >
       <Button icon="list" onClick={() => void pick()}>{t.importFile}</Button>
-      <TextArea label={t.importText} hint={t.importIntro} dir="ltr" rows={7} value={text} onInput={(e) => change(e.currentTarget.value)} />
+      <div>
+        <p class="hint">{t.importIntro}</p>
+        {/* From left to right, as it is typed: inside a Hebrew line the two dates would change places. */}
+        <dl class="import-example" dir="ltr">
+          <div><dt>{t.importColDate}</dt><dd>20.10.2026</dd></div>
+          <div><dt>{t.importColTime}</dt><dd>09:30</dd></div>
+          <div><dt>{t.importColHefsek}</dt><dd>25.10.2026</dd></div>
+        </dl>
+      </div>
+      <TextArea label={t.importText} dir="ltr" rows={7} value={text} onInput={(e) => change(e.currentTarget.value)} />
       <div class="rows"><Row icon="pin" title={t.importPlace} value={place.name} onClick={() => setPicking(true)} /></div>
       {read && (
         <div class="import-results" ref={results} role="status">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { getStore, useStore } from '../core/store.ts';
 import { WrongCodeError } from '../core/vault.ts';
 import { texts } from '../i18n/index.ts';
@@ -45,14 +45,19 @@ export function LockScreen() {
       setBusy(false);
     }
   };
+  const form = useRef<HTMLFormElement>(null);
+  // With a fingerprint the phone asks for that first.
+  useEffect(() => {
+    if (!store.vault.hasBiometric) form.current?.querySelector('input')?.focus();
+  }, []);
   return (
     <main class="gate">
       <Icon name="drop" size={44} />
       <h1>{t.unlockTitle}</h1>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} ref={form}>
         <Field
           label={t.code} type="password" inputMode="numeric" autocomplete="off" value={code} error={error}
-          onInput={(e) => setCode(e.currentTarget.value)} data-autofocus
+          onInput={(e) => setCode(e.currentTarget.value)}
         />
         <Button kind="primary" type="submit" disabled={busy || code.length === 0}>{t.unlock}</Button>
       </form>

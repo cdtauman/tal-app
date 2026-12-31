@@ -3,6 +3,7 @@ import { dayFromIso, isoFromDay } from '../../../engine/src/index.ts';
 import { useStore } from '../../core/store.ts';
 import { hebrewOfDay, isoText } from '../../i18n/dates.ts';
 import { plural, texts } from '../../i18n/index.ts';
+import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { vestotStrings } from '../../i18n/strings/vestot.ts';
 import { todayHere } from '../../logic/calendar.ts';
 import { Button, Empty, Section } from '../../ui/kit.tsx';
@@ -48,7 +49,7 @@ export function NotesView() {
                   <span class="row-value">{dates(o.date)}{o.time ? `, ${o.time}` : ''}</span>
                   <strong>{observationName(o.type)}</strong>
                   {o.text && <span class="note-text">{o.text}</span>}
-                  <span class={o.answered ? 'row-value' : 'waiting'}>{o.answered ? o.answer : t.waiting}</span>
+                  <span class={o.answered ? 'row-value' : 'waiting'}>{o.answered ? o.answer || texts(calendarStrings).obsAnswered : t.waiting}</span>
                 </button>
               </li>
             ))}

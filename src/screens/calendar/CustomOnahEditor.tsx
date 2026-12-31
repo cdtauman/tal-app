@@ -8,7 +8,7 @@ import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { activeLocation, customOnahTimes } from '../../logic/calendar.ts';
 import { spanText } from '../../ui/OnahCard.tsx';
-import { Button, Field, Segmented, Sheet } from '../../ui/kit.tsx';
+import { Button, Field, revealError, Segmented, Sheet, useChanged } from '../../ui/kit.tsx';
 import { doneToast } from './actions.tsx';
 
 export function CustomOnahEditor({ date: startDate, onClose }: { date: string; onClose: () => void }) {
@@ -26,19 +26,26 @@ export function CustomOnahEditor({ date: startDate, onClose }: { date: string; o
   } catch {
     // An unfinished date, or a place without sunset that day: nothing to show yet.
   }
+  const [tried, setTried] = useState(false);
+  const changed = useChanged(name, date, part);
   const save = (): void => {
+    setTried(true);
+    if (!name.trim() || !span) return revealError();
     store.record('addCustomOnah', (d) => { d.customOnot.push({ id: newId(), date, part, name: name.trim() }); }, date);
     doneToast(c.saved);
     onClose();
   };
   return (
     <Sheet
-      title={t.customNew} onClose={onClose}
-      footer={<><Button kind="primary" disabled={!name.trim() || !span} onClick={save}>{c.save}</Button><Button onClick={onClose}>{c.cancel}</Button></>}
+      title={t.customNew} onClose={onClose} unsaved={changed && c.unsavedText}
+      footer={<><Button kind="primary" onClick={save}>{c.save}</Button><Button onClick={onClose}>{c.cancel}</Button></>}
     >
       <p class="hint">{t.customIntro}</p>
-      <Field label={c.name} value={name} maxLength={60} data-autofocus onInput={(e) => setName(e.currentTarget.value)} />
-      <Field label={c.date} type="date" value={date} onInput={(e) => setDate(e.currentTarget.value)} />
+      <Field label={c.name} value={name} maxLength={60} data-autofocus onInput={(e) => setName(e.currentTarget.value)} {...(tried && !name.trim() ? { error: t.nameRequired } : {})} />
+      <Field
+        label={c.date} type="date" value={date} onInput={(e) => setDate(e.currentTarget.value)}
+        {...(tried && !span ? { error: date ? t.problemSun : t.dateRequired } : {})}
+      />
       <Segmented
         label={t.customPart} value={part} onChange={setPart}
         options={[{ value: 'night', label: c.nightOnah }, { value: 'day', label: c.dayOnah }]}

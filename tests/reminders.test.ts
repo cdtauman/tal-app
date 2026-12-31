@@ -177,7 +177,7 @@ test('custom onot count as onot; manual mode has neither onot nor ovulation, and
   };
   const auto = plan(dataWith(cycles, add), now);
   assert.deepEqual(when(auto.filter((r) => r.title === 'Mine')), ['2026-09-19 20:00']);
-  assert.deepEqual(when(auto.filter((r) => r.title === 'Custom onah')), ['2026-09-20 12:00'], 'moved from the day of the fast');
+  assert.deepEqual(when(auto.filter((r) => r.title === 'Separation you added')), ['2026-09-20 12:00'], 'moved from the day of the fast');
   assert.ok(auto.some((r) => r.kind === 'ovulation'));
   const manual = plan(dataWith(cycles, (d) => {
     add(d);

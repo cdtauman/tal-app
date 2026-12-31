@@ -86,10 +86,31 @@ function useLayer(onClose: () => void) {
   return ref;
 }
 
+/** Whether any of these is no longer what it was when the layer opened. */
+export function useChanged(...values: unknown[]): boolean {
+  const now = JSON.stringify(values);
+  const first = useRef(now);
+  return now !== first.current;
+}
+
+/** Leaving a layer. When something in it was not saved, asks first and says what would be lost. */
+const leaving = (unsaved: string | false | undefined, close: () => void) => (): void => {
+  if (!unsaved) return close();
+  const c = texts(common);
+  void confirmAction({ title: c.leaveTitle, body: <p>{unsaved}</p>, confirm: c.leave, cancel: c.stay }).then((yes) => yes && close());
+};
+
+interface LayerProps {
+  title: string;
+  /** What would be lost by leaving now. */
+  unsaved?: string | false;
+  children: ComponentChildren;
+  footer?: ComponentChildren;
+}
+
 /** A panel that rises from the bottom. Mount it to open it. */
-export function Sheet({ title, onClose, children, footer }: {
-  title: string; onClose: () => void; children: ComponentChildren; footer?: ComponentChildren;
-}) {
+export function Sheet({ title, onClose: close, unsaved, children, footer }: LayerProps & { onClose: () => void }) {
+  const onClose = leaving(unsaved, close);
   const ref = useLayer(onClose);
   const id = useId();
   return createPortal(
@@ -108,9 +129,8 @@ export function Sheet({ title, onClose, children, footer }: {
 }
 
 /** A full-screen page above the tab it was opened from. */
-export function Page({ title, onBack, children, footer }: {
-  title: string; onBack: () => void; children: ComponentChildren; footer?: ComponentChildren;
-}) {
+export function Page({ title, onBack: close, unsaved, children, footer }: LayerProps & { onBack: () => void }) {
+  const onBack = leaving(unsaved, close);
   const ref = useLayer(onBack);
   const id = useId();
   return createPortal(

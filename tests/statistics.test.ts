@@ -60,7 +60,8 @@ test('clean days are never shown below zero', () => {
 
 test('the highest value counts only visible series', () => {
   const cycles = [cycle({}), cycle({ length: null, clean: null, bleeding: 7 })];
-  assert.equal(highestOf(cycles, ['bleeding', 'length']), 29);
+  assert.equal(highestOf(cycles, ['bleeding', 'length']), 28);
+  assert.equal(daysOf(cycles[0]!, 'length'), 28, 'counted as doctors do');
   assert.equal(highestOf(cycles, ['bleeding']), 7);
   assert.equal(highestOf([], ['bleeding']), 0);
 });

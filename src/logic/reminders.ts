@@ -48,7 +48,7 @@ export const reminderLanguage = (data: Pick<AppData, 'settings'>): Lang =>
 
 /** How many kinds of reminder are turned on. */
 export const remindersOn = (r: ReminderSettings): number =>
-  [r.hefsek, r.checks, r.immersion, r.onot, r.ovulation, r.health, r.preparation.on].filter(Boolean).length;
+  [r.hefsek, r.checks, r.immersion, r.onot, r.ovulation, r.health, r.preparation.on && r.preparation.days.length > 0].filter(Boolean).length;
 
 /** A stable positive 32-bit number for a reminder; 1 is taken by the test reminder. */
 function idOf(key: string): number {
@@ -236,7 +236,8 @@ class Planner {
         return o.orZarua ? fill(this.t.orZaruaOf, { kind }) : kind;
       });
       const part = first === last ? partName(onahPart(first), this.lang) : this.t.wholeDay;
-      this.onah(key, first, group[0]!, [...new Set(names)].join(', '), part, place);
+      // What it is comes first; the kinds after it explain why.
+      this.onah(key, first, group[0]!, `${texts(common, this.lang).separation}: ${[...new Set(names)].join(', ')}`, part, place);
     }
     for (const c of this.data.customOnot) {
       const day = dayFromIso(c.date);

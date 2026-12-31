@@ -4,7 +4,7 @@ import { dayFromIso, minhagById } from '../engine/src/index.ts';
 import { computeHistory } from '../src/core/history.ts';
 import { DEFAULT_LOCATION, emptyData, type AppData, type StoredCycle } from '../src/core/model.ts';
 import { momentBrief } from '../src/i18n/dates.ts';
-import { calendarFile, history, historyCsv, partnerMessage, readDate, readHistory, readTime, summary } from '../src/logic/exports.ts';
+import { calendarFile, history, historyCsv, nothingToSay, partnerMessage, readDate, readHistory, readTime, summary } from '../src/logic/exports.ts';
 
 const today = dayFromIso('2026-12-29');
 const all = { from: dayFromIso('2026-01-01'), to: dayFromIso('2027-01-01') };
@@ -83,20 +83,20 @@ test('the calendar file holds only what was chosen, in neutral words', () => {
   const data = sample();
   const result = run(data);
   const now = Date.UTC(2026, 11, 29);
-  const file = calendarFile(data, result, today, { hefsek: true, immersion: true, onot: true, discreet: true }, now);
+  const file = calendarFile(data, result, { day: today, minutes: 0 }, { hefsek: true, immersion: true, onot: true, discreet: true }, now);
   assert.ok(file.startsWith('BEGIN:VCALENDAR\r\n') && file.endsWith('END:VCALENDAR\r\n'));
   for (const real of ['טבילה', 'עונת', 'וסת', 'הפסק', 'בינונית', 'הפלגה']) assert.ok(!file.includes(real), real);
   assert.ok(file.includes(`DTSTART;VALUE=DATE:20270101`));
   assert.ok(file.split('\r\n').every((l) => new TextEncoder().encode(l).length <= 75));
-  const none = calendarFile(data, result, today, { hefsek: false, immersion: false, onot: false, discreet: true }, now);
+  const none = calendarFile(data, result, { day: today, minutes: 0 }, { hefsek: false, immersion: false, onot: false, discreet: true }, now);
   assert.ok(!none.includes('VEVENT'));
 });
 
 test('a message to a partner holds one line for each chosen thing', () => {
   const data = sample();
   const result = run(data);
-  assert.equal(partnerMessage(data, result, today, { hefsek: false, immersion: true, onot: false, discreet: false }).split('\n').length, 1);
-  assert.equal(partnerMessage(data, result, today, { hefsek: false, immersion: false, onot: false, discreet: false }), '');
+  assert.equal(partnerMessage(data, result, { day: today, minutes: 0 }, { hefsek: false, immersion: true, onot: false, discreet: false }).split('\n').length, 1);
+  assert.equal(partnerMessage(data, result, { day: today, minutes: 0 }, { hefsek: false, immersion: false, onot: false, discreet: false }), '');
 });
 
 test('an hour that is not known is said to be so, and comes back from the table file the same', () => {
@@ -113,12 +113,12 @@ test('an hour that is not known is said to be so, and comes back from the table 
 test('the message to a partner writes a date once, in neutral words or in her own', () => {
   const data = sample();
   const onot = { hefsek: false, immersion: true, onot: true, discreet: true };
-  const text = partnerMessage(data, run(data), today, onot);
+  const text = partnerMessage(data, run(data), { day: today, minutes: 0 }, onot);
   for (const real of ['טבילה', 'עונת', 'וסת', 'הפסק', 'בינונית', 'הפלגה']) assert.ok(!text.includes(real), real);
   assert.match(text, /סוף הספירה: /);
   assert.ok(text.split('\n').some((l) => /^שומרים מרחק: יום \S+, \d+ ב\S+, \d\d:\d\d עד /.test(l)), text);
   data.settings.reminders.discreetWords = { immersion: 'הערב שלנו' };
-  assert.match(partnerMessage(data, run(data), today, onot), /הערב שלנו: /);
+  assert.match(partnerMessage(data, run(data), { day: today, minutes: 0 }, onot), /הערב שלנו: /);
 });
 
 test('while no custom is chosen, the summary says so and shows no values', () => {
@@ -138,7 +138,7 @@ test('each onah in the message ends when it really ends, also when two begin tog
   const together = result.expected.filter((x) => result.expected.some((y) => y !== x && y.from.instant === x.from.instant && y.last !== x.last));
   assert.equal(together.length, 2);
   for (const discreet of [true, false]) {
-    const text = partnerMessage(data, result, today, { hefsek: false, immersion: false, onot: true, discreet });
+    const text = partnerMessage(data, result, { day: today, minutes: 0 }, { hefsek: false, immersion: false, onot: true, discreet });
     if (discreet) {
       // One continuous time, from the first beginning to the last end.
       assert.equal(text, `שומרים מרחק: ${momentBrief(result.expected[0]!.from, 'he')} עד ${momentBrief(result.expected.reduce((a, b) => (b.last > a.last ? b : a)).to, 'he')}`);
@@ -147,4 +147,29 @@ test('each onah in the message ends when it really ends, also when two begin tog
     for (const x of result.expected) assert.ok(text.includes(`${momentBrief(x.from, 'he')} עד ${momentBrief(x.to, 'he')}`) || x.from.day === x.to.day, text);
     assert.equal(new Set(text.split('\n')).size, text.split('\n').length, text);
   }
+});
+
+test('an onah that ended earlier today is not sent any more', () => {
+  const data = sample();
+  const result = run(data);
+  const only = { hefsek: false, immersion: false, onot: true, discreet: false };
+  const o = result.expected.reduce((x, y) => (y.to.instant < x.to.instant ? y : x));
+  const lines = (minutes: number): number => partnerMessage(data, result, { day: o.to.day, minutes }, only).split('\n').filter(Boolean).length;
+  assert.ok(lines(o.to.minutes - 1) > lines(o.to.minutes));
+});
+
+test('what was chosen and has nothing to say is named', () => {
+  const data = sample();
+  const result = run(data);
+  const all3 = { hefsek: true, immersion: true, onot: true, discreet: true };
+  const late = { day: dayFromIso('2028-01-01'), minutes: 0 };
+  assert.ok(nothingToSay(data, result, late, all3).includes('onot'));
+  assert.deepEqual(nothingToSay(data, result, late, { ...all3, immersion: false, onot: false, hefsek: false }), []);
+});
+
+test('a question for a rabbi names its kind also when nothing was written', () => {
+  const data = sample();
+  data.observations = [{ id: 's', date: '2026-12-22', type: 'stain', text: '', answered: false }];
+  const text = summary(data, run(data), today, { range: all, notes: false, questions: true }, 'text');
+  assert.match(text, /22 בדצמבר 2026, כתם/);
 });

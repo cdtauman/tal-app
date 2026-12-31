@@ -125,13 +125,12 @@ export function SetupScreen() {
       body: (
         <>
           <p>{t.customHint}</p>
+          {/* First, and always there: whoever does not know has to find it also after looking around. */}
+          <div class="rows"><Row title={t.customLater} value={t.customLaterHint} onClick={() => { setLater(true); setDraft({ minhag: null, rules: {} }); next(); }} /></div>
           <MinhagPicker draft={draft} saved={null} onChange={setDraft} />
           <MinhagSummary draft={draft} />
           {!isComplete(draft) && (
             <p class="hint">{draft.minhag ? texts(minhagStrings).valuesMissing : texts(minhagStrings).chooseFirst}</p>
-          )}
-          {!draft.minhag && (
-            <div class="rows"><Row title={t.customLater} value={t.customLaterHint} onClick={() => { setLater(true); next(); }} /></div>
           )}
         </>
       ),

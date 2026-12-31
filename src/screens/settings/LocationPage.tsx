@@ -5,7 +5,7 @@ import { samePlace } from '../../data/cities.ts';
 import { texts } from '../../i18n/index.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { locationStrings } from '../../i18n/strings/location.ts';
-import { Button, confirmAction, More, Page, Row, Section, toast } from '../../ui/kit.tsx';
+import { Button, More, Page, Row, Section, toast } from '../../ui/kit.tsx';
 import { LocationPicker } from './LocationPicker.tsx';
 import { coordinatesText, sunLine } from './parts.tsx';
 
@@ -47,12 +47,9 @@ export function LocationPage({ onBack }: { onBack: () => void }) {
     setPending(null);
     toast(c.saved);
   };
-  const leave = async (): Promise<void> => {
-    if (!pending || await confirmAction({ title: t.leaveTitle, body: <p>{t.leaveBody}</p>, confirm: t.leave, cancel: t.stay })) onBack();
-  };
   return (
     <Page
-      title={t.pageTitle} onBack={() => void leave()}
+      title={t.pageTitle} onBack={onBack} unsaved={pending !== null && t.leaveBody}
       footer={pending && (
         <>
           <Button kind="primary" onClick={save}>{c.save}</Button>

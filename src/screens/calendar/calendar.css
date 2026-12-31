@@ -44,6 +44,7 @@
 .day[aria-current='date'] .day-main { background: var(--deep); color: var(--on-deep); border-radius: 50%; }
 /* With large text the words stop growing where they would no longer fit the width of a day. */
 .day-word, .day-holiday { font-size: min(0.7rem, 3.5cqi); overflow-wrap: anywhere; hyphens: auto; }
+:root:not([lang='he']) :is(.day-word, .day-holiday) { font-size: min(0.62rem, 3cqi); letter-spacing: -0.02em; }
 .day-word { font-weight: 700; }
 .day-holiday { color: var(--deep); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .word-sighting { color: var(--k-niddah-ink); }

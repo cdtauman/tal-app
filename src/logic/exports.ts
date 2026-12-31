@@ -3,7 +3,7 @@
  * handing it to another app is done by the screens.
  */
 import {
-  dayFromIso, isoFromDay, NoSunTimesError, onahDay, onahPart, POLICY, type EngineResult, type ExpectedOnah, type GeoLocation,
+  dayFromIso, isoFromDay, NoSunTimesError, onahDay, onahPart, POLICY, type EngineResult, type ExpectedOnah, type GeoLocation, type LocalMoment,
 } from '../../engine/src/index.ts';
 import { newId, type AppData, type Lang, type PartOfDay, type StoredCycle } from '../core/model.ts';
 import { civilDateShort, civilDateText, dayBrief, hebrewOfDay, momentBrief, momentLong, timeText, weekdayText } from '../i18n/dates.ts';
@@ -14,7 +14,7 @@ import { exportStrings } from '../i18n/strings/exports.ts';
 import { minhagStrings } from '../i18n/strings/minhag.ts';
 import { policyText } from '../i18n/strings/policy.ts';
 import { minhagName, SETTING_KEYS, settingName, settingValue } from '../screens/settings/minhagText.ts';
-import { separations, startOfPart } from './calendar.ts';
+import { isOver, separations, startOfPart } from './calendar.ts';
 import { cycleTime, explainOnah, kindName, partName, patternText } from './explain.ts';
 import { defaultWord } from './reminders.ts';
 
@@ -126,6 +126,11 @@ function historyDoc(data: Data, result: EngineResult, today: number, o: HistoryO
   };
 }
 
+const observationType = (type: Data['observations'][number]['type'], lang: Lang): string => {
+  const t = texts(calendarStrings, lang);
+  return { stain: t.obsStain, unclearCheck: t.obsCheck, question: t.obsQuestion }[type];
+};
+
 export interface SummaryOptions extends HistoryOptions {
   /** Open questions, stains and unclear checks. */
   questions: boolean;
@@ -168,7 +173,7 @@ function summaryDoc(data: Data, result: EngineResult, today: number, o: SummaryO
   if (o.questions && open.length > 0) {
     parts.push({
       title: t.questionsTitle,
-      blocks: [{ type: 'list', items: open.map((x) => [civilDateText(dayFromIso(x.date), lang), x.time, x.text].filter(Boolean).join(', ')) }],
+      blocks: [{ type: 'list', items: open.map((x) => [civilDateText(dayFromIso(x.date), lang), x.time, observationType(x.type, lang), x.text].filter(Boolean).join(', ')) }],
     });
   }
   return {
@@ -177,6 +182,9 @@ function summaryDoc(data: Data, result: EngineResult, today: number, o: SummaryO
     parts,
   };
 }
+
+/** Date, weekday, Hebrew date, time, day or night. */
+const WHEN_COLUMNS = 5;
 
 function asText(doc: Doc): string {
   const out = [doc.title, ...doc.intro, ''];
@@ -188,7 +196,12 @@ function asText(doc: Doc): string {
       if (b.type === 'list') out.push(...b.items.map((x) => `- ${x}`));
       if (b.type === 'table') {
         for (const r of b.rows) {
-          if (Array.isArray(r)) out.push(r.map((v, i) => (v ? `${b.head[i]}: ${v}` : '')).filter(Boolean).join('; '));
+          // When it was, as one would write it, and under it the rest by name.
+          if (Array.isArray(r)) {
+            const [date, weekday, hebrew, ...when] = r.slice(0, WHEN_COLUMNS);
+            out.push(`- ${weekday}, ${date} (${hebrew}), ${when.join(', ')}`);
+            out.push(`  ${r.slice(WHEN_COLUMNS).map((v, i) => (v ? `${b.head[i + WHEN_COLUMNS]}: ${v}` : '')).filter(Boolean).join('; ')}`);
+          }
           else out.push(`--- ${r.line} ---`);
         }
       }
@@ -204,7 +217,7 @@ const escape = (s: string): string =>
 const PRINT_STYLE = `
 @page { margin: 16mm 14mm; }
 body { font-family: 'David Libre', 'David', 'Noto Serif Hebrew', serif; color: #17302f; font-size: 11pt; line-height: 1.45; margin: 0; }
-@media screen { body { padding: 10px 12px; } }
+@media screen { body { padding: 10px 12px; } table { display: block; overflow-x: auto; white-space: nowrap; } }
 h1 { font-size: 19pt; margin: 0 0 2pt; } h2 { font-size: 13pt; margin: 14pt 0 4pt; }
 .intro { color: #4c5d5c; margin: 0; } p { margin: 0 0 4pt; }
 table { border-collapse: collapse; width: 100%; font-size: 9.5pt; } thead { display: table-header-group; }
@@ -413,12 +426,15 @@ interface Entry {
   onah?: ExpectedOnah;
 }
 
-function entries(data: Data, result: EngineResult, today: number, o: ShareChoice, reader: Reader, lang: Lang): Entry[] {
+/** A day and the minutes of the clock on it. */
+type Now = Pick<LocalMoment, 'day' | 'minutes'>;
+
+function entries(data: Data, result: EngineResult, now: Now, o: ShareChoice, reader: Reader, lang: Lang): Entry[] {
   const out: Entry[] = [];
   if (o.hefsek && result.next.action === 'hefsek' && !data.settings.minhagPending) {
     out.push({ key: 'hefsek', title: word('hefsek', data, o.discreet, reader, lang), day: result.next.earliestDay });
   }
-  if (o.immersion && result.immersion && result.immersion.eveningDay >= today) {
+  if (o.immersion && result.immersion && result.immersion.eveningDay >= now.day) {
     out.push({ key: 'immersion', title: word('immersion', data, o.discreet, reader, lang), day: result.immersion.eveningDay });
   }
   if (o.onot) {
@@ -426,7 +442,7 @@ function entries(data: Data, result: EngineResult, today: number, o: ShareChoice
     for (const x of result.expected) {
       const key = `onah-${x.first}-${x.last}`;
       // Two causes for the same onah are one entry in a calendar.
-      if (x.to.day < today || seen.has(key)) continue;
+      if (isOver(x.to, now) || seen.has(key)) continue;
       seen.add(key);
       out.push({ key, title: o.discreet ? word('onah', data, true, reader, lang) : onahName(x, lang), from: x.from.instant, to: x.to.instant, onah: x });
     }
@@ -452,10 +468,10 @@ function fold(line: string): string {
   return out;
 }
 
-export function calendarFile(data: Data, result: EngineResult, today: number, o: ShareChoice, now: number = Date.now(), lang: Lang = data.settings.language): string {
+export function calendarFile(data: Data, result: EngineResult, now: Now, o: ShareChoice, stamp: number = Date.now(), lang: Lang = data.settings.language): string {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tal//Calendar//HE', 'CALSCALE:GREGORIAN'];
-  for (const e of entries(data, result, today, o, 'calendar', lang)) {
-    lines.push('BEGIN:VEVENT', `UID:${e.key}-${e.day ?? e.from}@tal.invalid`, `DTSTAMP:${icsTime(now)}`);
+  for (const e of entries(data, result, now, o, 'calendar', lang)) {
+    lines.push('BEGIN:VEVENT', `UID:${e.key}-${e.day ?? e.from}@tal.invalid`, `DTSTAMP:${icsTime(stamp)}`);
     if (e.day !== undefined) lines.push(`DTSTART;VALUE=DATE:${icsDate(e.day)}`, `DTEND;VALUE=DATE:${icsDate(e.day + 1)}`);
     else lines.push(`DTSTART:${icsTime(e.from!)}`, `DTEND:${icsTime(e.to!)}`);
     lines.push(`SUMMARY:${icsText(e.title)}`, 'CLASS:PRIVATE', 'TRANSP:TRANSPARENT', 'END:VEVENT');
@@ -464,12 +480,17 @@ export function calendarFile(data: Data, result: EngineResult, today: number, o:
   return `${lines.map(fold).join('\r\n')}\r\n`;
 }
 
+/** What was chosen but has nothing to say now. Left out without a word, it would look like a mistake. */
+export const nothingToSay = (data: Data, result: EngineResult, now: Now, o: ShareChoice): ('immersion' | 'hefsek' | 'onot')[] =>
+  (['immersion', 'hefsek', 'onot'] as const).filter((k) => o[k]
+    && entries(data, result, now, { hefsek: false, immersion: false, onot: false, discreet: true, [k]: true }, 'partner', 'he').length === 0);
+
 /** Only what was chosen, one line each, in the words of the partner's message or of the calendar file. */
 export function partnerMessage(
-  data: Data, result: EngineResult, today: number, o: ShareChoice, reader: Reader = 'partner', lang: Lang = data.settings.language,
+  data: Data, result: EngineResult, now: Now, o: ShareChoice, reader: Reader = 'partner', lang: Lang = data.settings.language,
 ): string {
   const t = texts(exportStrings, lang);
-  const list = entries(data, result, today, o, reader, lang);
+  const list = entries(data, result, now, o, reader, lang);
   // Neutral words do not tell one onah from another, so what is continuous is one line.
   const whole = o.discreet ? separations(list.flatMap((e) => e.onah ?? [])) : null;
   const lines = list.filter((e) => !whole || !e.onah).map((e) => {

@@ -4,20 +4,21 @@ import {
   dayFromIso, isoFromDay, minutesFromTime, NoSunTimesError, onahDay, onahOfTime, onahPart, sunrise, sunset,
   checkSighting, type GeoLocation,
 } from '../../../engine/src/index.ts';
-import { BLOCKING, recordProblems, sortCycles } from '../../core/history.ts';
+import { BLOCKING, computeHistory, recordProblems, sortCycles } from '../../core/history.ts';
 import { newId, type PartOfDay, type StoredCycle } from '../../core/model.ts';
 import { useStore } from '../../core/store.ts';
-import { civilDateText, hebrewOfDay, isoText, timeText } from '../../i18n/dates.ts';
+import { hebrewOfDay, isoText, timeText } from '../../i18n/dates.ts';
 import { fill, texts } from '../../i18n/index.ts';
 import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { isFuture, startOfPart } from '../../logic/calendar.ts';
 import { partName } from '../../logic/explain.ts';
 import { Changes, expectedWith } from '../../ui/Changes.tsx';
-import { Button, Checkbox, Choice, confirmAction, Field, More, Notice, Page, revealError, Row, TextArea } from '../../ui/kit.tsx';
+import { Button, Checkbox, Choice, confirmAction, Field, More, Notice, Page, revealError, Row, TextArea, useChanged } from '../../ui/kit.tsx';
 import { LocationPicker } from '../settings/LocationPicker.tsx';
-import { doneToast, problemText, shownDate } from './actions.tsx';
+import { deleteSighting, doneToast, problemText, shownDate } from './actions.tsx';
 import type { Opened } from './CalendarScreen.tsx';
+import { HefsekEditor } from './HefsekEditor.tsx';
 import { TooEarlyChoices } from './TooEarly.tsx';
 
 /** Minutes from sunrise or sunset within which the form suggests asking. It changes no calculation. */
@@ -41,7 +42,7 @@ function placement(date: string, time: string, location: GeoLocation): Placement
     const halachic = onahDay(onah);
     return {
       text: fill(texts(calendarStrings).belongs, {
-        part: partName(onahPart(onah)), date: `${hebrewOfDay(halachic)} (${civilDateText(halachic)})`,
+        part: partName(onahPart(onah)), date: hebrewOfDay(halachic),
       }),
       near: edges.some((e) => Math.abs(e - minutes) <= NEAR_BOUNDARY_MINUTES),
     };
@@ -94,19 +95,24 @@ export function SightingForm({ cycle, day, open, onClose, onSaved }: {
   const [location, setLocation] = useState<GeoLocation>(cycle?.location ?? settings.location);
   const [birth, setBirth] = useState(cycle?.birth ?? false);
   const [note, setNote] = useState(cycle?.note ?? '');
+  const [hefsek, setHefsek] = useState('');
   const [picking, setPicking] = useState(false);
+  const [editingHefsek, setEditingHefsek] = useState(false);
   const [error, setError] = useState<{ at: 'date' | 'time' | 'form'; text: string } | null>(null);
   const time = !unknown ? clock : date && part ? withSun(() => startOfPart(part, dayFromIso(date), location)) ?? '' : '';
   const found = date && time ? placement(date, time, location) : null;
   // The hour that stands for a part of the day is not a real one, so it is never "close" to anything.
   const where = found && { ...found, near: found.near && !unknown };
-  const isFirst = cycle ? cycles[0]?.id === cycle.id : cycles.length === 0;
+  const isFirst = cycle ? cycles[0]?.id === cycle.id : !cycles.some((x) => x.date < date);
+  const changed = useChanged(date, clock, unknown, part, location, birth, note, hefsek);
 
+  const last = cycles[cycles.length - 1];
+  /** An earlier sighting, that was not recorded in its time. Its hefsek is asked for here, and what changes is shown first. */
+  const earlier = !cycle && last !== undefined && date !== '' && date < last.date;
   const { next } = store.result;
-  const after = !cycle && next.action === 'sighting' ? next.afterSunsetOf : null;
+  const after = !cycle && !earlier && next.action === 'sighting' ? next.afterSunsetOf : null;
   const tooEarly = after !== null && date !== '' && (dayFromIso(date) < after
     || (time !== '' && withSun(() => checkSighting(store.result, date, time, location)) === 'tooEarly'));
-  const last = cycles[cycles.length - 1];
   /** A mistake that was pointed out is gone as soon as something is changed. */
   const change = <T,>(set: (v: T) => void) => (v: T): void => {
     set(v);
@@ -128,18 +134,24 @@ export function SightingForm({ cycle, day, open, onClose, onSaved }: {
     const { birth: _b, note: _n, partOnly: _p, ...old } = cycle ?? { id: newId(), decisions: [] };
     const entry: StoredCycle = {
       ...old, date, time, ...(unknown && part ? { partOnly: part } : {}), location, ...(birth && !isFirst ? { birth: true } : {}), ...(note.trim() ? { note: note.trim() } : {}),
+      ...(earlier && hefsek ? { hefsek: { id: newId(), date: hefsek } } : {}),
     };
-    const list = sortCycles(cycle ? cycles.map((x) => (x.id === cycle.id ? entry : x)) : [...cycles, entry]);
+    let list = sortCycles(cycle ? cycles.map((x) => (x.id === cycle.id ? entry : x)) : [...cycles, entry]);
     const known = new Set(recordProblems(cycles, settings).map((p) => `${p.type}|${p.cycleId}`));
     const problems = recordProblems(list, settings);
     const moved = cycle && list.findIndex((x) => x.id === cycle.id) !== cycles.findIndex((x) => x.id === cycle.id);
     const blocking = moved ? t.problemOrder : problems.filter((p) => BLOCKING.includes(p.type)).map((p) => problemText(p, list))[0];
     if (blocking) return refuse('form', blocking);
+    if (!store.calculation.error && computeHistory(list, settings.rules, settings.manualMode).error?.type === 'order') return refuse('form', t.problemOrder);
+    // An early hefsek is named in the question below, and saving it is the answer.
+    if (earlier && problems.some((p) => p.type === 'hefsekEarly' && p.cycleId === entry.id)) {
+      list = list.map((x) => (x.id === entry.id ? { ...x, hefsek: { ...x.hefsek!, early: true } } : x));
+    }
 
     if (isFuture(date, time, location.tz)) {
       if (!(await confirmAction({ title: t.futureTitle, body: <p>{t.futureBody}</p>, confirm: t.futureConfirm }))) return;
     }
-    if (cycle) {
+    if (cycle || earlier) {
       const fresh = problems.filter((p) => !known.has(`${p.type}|${p.cycleId}`));
       const ok = await confirmAction({
         title: t.changesTitle,
@@ -149,7 +161,7 @@ export function SightingForm({ cycle, day, open, onClose, onSaved }: {
             <Changes before={store.result.expected} after={expectedWith({ cycles: list })} />
           </>
         ),
-        confirm: t.saveChanges,
+        confirm: cycle ? t.saveChanges : c.save,
       });
       if (!ok) return;
     }
@@ -167,7 +179,7 @@ export function SightingForm({ cycle, day, open, onClose, onSaved }: {
   };
 
   return (
-    <Page title={cycle ? t.editSighting : t.newSighting} onBack={onClose}>
+    <Page title={cycle ? t.editSighting : earlier ? t.addEarlier : t.newSighting} onBack={onClose} unsaved={changed && c.unsavedText}>
       <form class="form" onSubmit={(e) => void save(e)}>
         <Field
           label={c.date} type="date" value={date} max="2199-12-31" onInput={(e) => change(setDate)(e.currentTarget.value)}
@@ -197,13 +209,19 @@ export function SightingForm({ cycle, day, open, onClose, onSaved }: {
                 ]}
               />
               {error?.at === 'time' && <p class="error" role="alert">{error.text}</p>}
-              <p class="hint">{t.timeHint}</p>
+              <p class="hint">{t.unknownHint}</p>
             </>
           )}
         </div>
         <div class="rows"><Row icon="pin" title={location.name} value={t.changePlace} onClick={() => setPicking(true)} /></div>
         {date && <SunLine date={date} location={location} />}
         {where && <Notice tone={where.near ? 'warning' : 'info'}><p>{where.text}</p>{where.near && <p>{t.nearBoundary}</p>}</Notice>}
+        {earlier && (
+          <Field
+            label={t.earlierHefsek} type="date" value={hefsek} min={date} max={last.date} onInput={(e) => change(setHefsek)(e.currentTarget.value)}
+            hint={hefsek ? `${isoText(hefsek)}, ${hebrewOfDay(dayFromIso(hefsek))}` : t.earlierHefsekHint}
+          />
+        )}
         {!isFirst && <More title={t.specialCase} open={cycle?.birth === true}><Checkbox label={t.birthLabel} checked={birth} onChange={setBirth} /></More>}
         <TextArea label={t.noteLabel} hint={c.optional} value={note} onInput={(e) => setNote(e.currentTarget.value)} />
         {error?.at === 'form' && <p class="error" role="alert">{error.text}</p>}
@@ -212,6 +230,15 @@ export function SightingForm({ cycle, day, open, onClose, onSaved }: {
           <Button onClick={onClose}>{c.cancel}</Button>
         </div>
       </form>
+      {cycle && (
+        <div class="button-row">
+          {(cycle.hefsek || cycle.id !== last?.id) && (
+            <Button icon={cycle.hefsek ? 'pencil' : 'plus'} onClick={() => setEditingHefsek(true)}>{cycle.hefsek ? t.editHefsek : t.addHefsek}</Button>
+          )}
+          <Button icon="trash" onClick={() => void deleteSighting(cycle).then((gone) => gone && onSaved())}>{t.undoDeleteSighting}</Button>
+        </div>
+      )}
+      {cycle && editingHefsek && <HefsekEditor cycle={cycle} onClose={() => setEditingHefsek(false)} />}
       {picking && (
         <LocationPicker
           value={location} recent={settings.recentLocations} onClose={() => setPicking(false)}

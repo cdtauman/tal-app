@@ -7,19 +7,19 @@ import { fill, texts } from '../../i18n/index.ts';
 import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { vestotStrings } from '../../i18n/strings/vestot.ts';
-import { activeLocation, allPassed, customOnahTimes, todayHere } from '../../logic/calendar.ts';
+import { activeLocation, allPassed, customOnahTimes, isOver, nowHere, todayHere } from '../../logic/calendar.ts';
 import { kindName, patternText, sightingDateText } from '../../logic/explain.ts';
 import { CustomOnahCard, OnahCard } from '../../ui/OnahCard.tsx';
-import { Button, confirmAction, Empty, IconButton, Notice, Section, Toggle } from '../../ui/kit.tsx';
+import { Button, confirmAction, Empty, IconButton, Notice, Section } from '../../ui/kit.tsx';
 import { deleteCustomOnah, doneToast } from '../calendar/actions.tsx';
 import { CustomOnahEditor } from '../calendar/CustomOnahEditor.tsx';
 
 const KINDS: readonly OnahKind[] = ['onahBeinonit', 'dayOfMonth', 'interval', 'fixed'];
 
-function KindSection({ kind, onot, open }: { kind: OnahKind; onot: readonly ExpectedOnah[]; open: boolean }) {
+function KindSection({ kind, onot }: { kind: OnahKind; onot: readonly ExpectedOnah[] }) {
   const store = useStore();
   const t = texts(vestotStrings);
-  const today = todayHere(store.data);
+  const now = nowHere(store.data);
   const { fixed, cycles } = store.result;
   return (
     <section class="section">
@@ -35,7 +35,7 @@ function KindSection({ kind, onot, open }: { kind: OnahKind; onot: readonly Expe
       {onot.length > 0 && (
         <div class="rows">
           {onot.map((o) => (
-            <OnahCard key={`${o.orZarua}${o.first}${open}`} onah={o} open={open} passed={o.to.day < today} />
+            <OnahCard key={`${o.orZarua}${o.first}`} onah={o} passed={isOver(o.to, now)} />
           ))}
         </div>
       )}
@@ -83,17 +83,14 @@ export function OnotView() {
   const t = texts(vestotStrings);
   const c = texts(common);
   const cal = texts(calendarStrings);
-  const [details, setDetails] = useState(false);
   const [adding, setAdding] = useState(false);
-  // A kind with nothing in it is only named, in one line at the end.
   const filled = (kind: OnahKind): boolean => result.expected.some((o) => o.kind === kind) || (kind === 'fixed' && result.fixed !== null);
-  const empty = [...KINDS.filter((kind) => !filled(kind)).map((kind) => kindName(kind)), ...(data.customOnot.length === 0 ? [c.custom] : [])];
+  const nothing = !data.settings.manualMode && data.customOnot.length === 0 && !KINDS.some(filled);
   return (
     <>
-      {allPassed(result, todayHere(data)) && <Notice tone="warning">{cal.allPassed}</Notice>}
+      {allPassed(result, nowHere(data)) && <Notice tone="warning">{cal.allPassed}</Notice>}
       {data.settings.manualMode && <Notice tone="warning">{t.manual}</Notice>}
-      <div class="rows"><Toggle label={t.showDetails} checked={details} onChange={setDetails} /></div>
-      {KINDS.filter(filled).map((kind) => <KindSection key={kind} kind={kind} open={details} onot={result.expected.filter((o) => o.kind === kind)} />)}
+      {KINDS.filter(filled).map((kind) => <KindSection key={kind} kind={kind} onot={result.expected.filter((o) => o.kind === kind)} />)}
       <section class="section">
         {data.customOnot.length > 0 && <h2>{c.custom}</h2>}
         {data.customOnot.length > 0 && (
@@ -108,7 +105,7 @@ export function OnotView() {
             })}
           </div>
         )}
-        {!data.settings.manualMode && empty.length > 0 && <Empty>{fill(t.noneNow, { kinds: empty.join(', ') })}</Empty>}
+        {nothing && <Empty>{data.cycles.length === 0 ? t.noneNow : cal.upcomingNone}</Empty>}
         <div class="button-row"><Button icon="plus" onClick={() => setAdding(true)}>{cal.customNew}</Button></div>
       </section>
       <Answers />

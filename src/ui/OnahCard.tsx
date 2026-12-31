@@ -76,7 +76,7 @@ function Head({ range, open, onToggle, children }: {
         <span class="onah-name"><strong>{wordsText(range)}</strong>{children}</span>
         <span class="onah-time num">{datesText(range)}</span>
       </span>
-      <span class="onah-why">{texts(calendarStrings).why}</span>
+      <span class="onah-why">{open ? texts(common).close : texts(calendarStrings).why}</span>
     </button>
   );
 }
@@ -104,8 +104,8 @@ export function SeparationCard({ separation }: { separation: Separation }) {
 }
 
 /** One onah, under a title that names its kind. */
-export function OnahCard({ onah, open: startOpen = false, passed = false }: { onah: ExpectedOnah; open?: boolean; passed?: boolean }) {
-  const [open, setOpen] = useState(startOpen);
+export function OnahCard({ onah, passed = false }: { onah: ExpectedOnah; passed?: boolean }) {
+  const [open, setOpen] = useState(false);
   return (
     <article class="onah">
       <Head range={onah} open={open} onToggle={() => setOpen(!open)}>

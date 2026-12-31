@@ -2,11 +2,11 @@
 import { useMemo, useState } from 'preact/hooks';
 import { dayFromIso } from '../../../engine/src/index.ts';
 import { useStore } from '../../core/store.ts';
-import { texts } from '../../i18n/index.ts';
+import { fill, texts } from '../../i18n/index.ts';
 import { contactStrings } from '../../i18n/strings/contact.ts';
 import { exportStrings } from '../../i18n/strings/exports.ts';
-import { todayHere } from '../../logic/calendar.ts';
-import { calendarFile, historyCsv, partnerMessage, type ShareChoice } from '../../logic/exports.ts';
+import { nowHere } from '../../logic/calendar.ts';
+import { calendarFile, historyCsv, nothingToSay, partnerMessage, type ShareChoice } from '../../logic/exports.ts';
 import { Button, Checkbox, Field, Notice, Page, revealError, Section, Select, toast, Toggle } from '../../ui/kit.tsx';
 import { HistoryPicker, rangeIsValid, rangeText, useHistoryChoice, writeHistory } from './HistoryPicker.tsx';
 import { addressError, looksLikeEmail } from './MessagePage.tsx';
@@ -75,6 +75,14 @@ function ShareToggles({ value, onChange }: { value: ShareChoice; onChange: (v: S
   );
 }
 
+function Missing({ choice }: { choice: ShareChoice }) {
+  const store = useStore();
+  const t = texts(contactStrings);
+  const names = { immersion: t.shareImmersion, hefsek: t.shareHefsek, onot: t.shareOnot };
+  const what = nothingToSay(store.data, store.result, nowHere(store.data), choice).map((k) => names[k]);
+  return what.length > 0 ? <p class="hint">{fill(t.partnerMissing, { what: what.join(', ') })}</p> : null;
+}
+
 const NOTHING: ShareChoice = { hefsek: false, immersion: false, onot: false, discreet: true };
 const something = (c: ShareChoice): boolean => c.hefsek || c.immersion || c.onot;
 
@@ -83,11 +91,11 @@ export function PhoneCalendarPage({ onBack }: { onBack: () => void }) {
   const t = texts(contactStrings);
   const [choice, setChoice] = useState<ShareChoice>(NOTHING);
   const [tried, setTried] = useState(false);
-  const today = todayHere(store.data);
-  const text = partnerMessage(store.data, store.result, today, choice, 'calendar');
+  const now = nowHere(store.data);
+  const text = partnerMessage(store.data, store.result, now, choice, 'calendar');
   const save = (): void => {
     setTried(true);
-    if (text) void shareText('tal.ics', 'text/calendar', calendarFile(store.data, store.result, today, choice));
+    if (text) void shareText('tal.ics', 'text/calendar', calendarFile(store.data, store.result, now, choice));
     else revealError();
   };
   return (
@@ -98,6 +106,7 @@ export function PhoneCalendarPage({ onBack }: { onBack: () => void }) {
       {something(choice) && (
         <Section title={t.preview}>
           {text ? <p class="message-text" dir="auto">{text}</p> : <p class="hint" role={tried ? 'alert' : undefined}>{t.partnerNothing}</p>}
+          {text && <Missing choice={choice} />}
         </Section>
       )}
     </Page>
@@ -116,7 +125,7 @@ export function PartnerPage({ onBack }: { onBack: () => void }) {
   const saved = partners.find((p) => p.id === chosen);
   const to = saved?.email ?? address.trim();
   const bad = to !== '' && !looksLikeEmail(to);
-  const text = partnerMessage(store.data, store.result, todayHere(store.data), choice);
+  const text = partnerMessage(store.data, store.result, nowHere(store.data), choice);
   const proceed = (): void => {
     setTried(true);
     if (bad || !text) revealError();
@@ -152,6 +161,7 @@ export function PartnerPage({ onBack }: { onBack: () => void }) {
       {something(choice) && (
         <Section title={t.preview}>
           {text ? <p class="message-text" dir="auto">{text}</p> : <p class="hint" role={tried ? 'alert' : undefined}>{t.partnerNothing}</p>}
+          {text && <Missing choice={choice} />}
         </Section>
       )}
     </Page>

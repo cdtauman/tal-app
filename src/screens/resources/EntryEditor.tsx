@@ -2,9 +2,10 @@ import { useState } from 'preact/hooks';
 import { newId, type ResourceEntry } from '../../core/model.ts';
 import { useStore } from '../../core/store.ts';
 import { fill, texts } from '../../i18n/index.ts';
+import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { resourcesStrings } from '../../i18n/strings/resources.ts';
-import { Button, Field, revealError, Select, Sheet, TextArea, toast } from '../../ui/kit.tsx';
+import { Button, Field, revealError, Select, Sheet, TextArea, toast, useChanged } from '../../ui/kit.tsx';
 import { doneToast } from '../calendar/actions.tsx';
 import { CATEGORIES, categoryOf, phoneLink, websiteLink, type Category } from './directory.ts';
 
@@ -24,11 +25,13 @@ export function EntryEditor({ entry, category: firstCategory, onClose, onSaved }
   /** Mistakes are pointed out after the first try to save, not while typing. */
   const [tried, setTried] = useState(false);
 
+  const changed = useChanged(category, name, description, contact, phones, website);
+
   const phoneIsWrong = (p: string): boolean => p.trim() !== '' && phoneLink(p) === null;
   const websiteIsWrong = website.trim() !== '' && websiteLink(website) === null;
 
   const save = (): void => {
-    if (websiteIsWrong || phones.some(phoneIsWrong)) {
+    if (!name.trim() || websiteIsWrong || phones.some(phoneIsWrong)) {
       setTried(true);
       return revealError();
     }
@@ -49,16 +52,16 @@ export function EntryEditor({ entry, category: firstCategory, onClose, onSaved }
   };
   return (
     <Sheet
-      title={entry ? t.editEntry : t.addEntry} onClose={onClose}
+      title={entry ? t.editEntry : t.addEntry} onClose={onClose} unsaved={changed && c.unsavedText}
       footer={(
         <>
-          <Button kind="primary" disabled={!name.trim()} onClick={save}>{c.save}</Button>
+          <Button kind="primary" onClick={save}>{c.save}</Button>
           {entry && <Button icon="trash" onClick={remove}>{c.delete}</Button>}
         </>
       )}
     >
       <div class="entry-fields">
-        <Field label={c.name} value={name} data-autofocus autocomplete="off" onInput={(e) => setName(e.currentTarget.value)} />
+        <Field label={c.name} value={name} data-autofocus autocomplete="off" onInput={(e) => setName(e.currentTarget.value)} {...(tried && !name.trim() ? { error: texts(calendarStrings).nameRequired } : {})} />
         <Select label={t.category} value={category} onChange={setCategory} options={CATEGORIES.map((value) => ({ value, label: t[value] }))} />
         {phones.map((phone, i) => (
           <Field

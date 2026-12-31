@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
-import { isoFromDay, localMoment, type ExpectedOnah } from '../../../engine/src/index.ts';
+import { isoFromDay, type ExpectedOnah } from '../../../engine/src/index.ts';
 import type { AppData } from '../../core/model.ts';
 import { useStore } from '../../core/store.ts';
 import { civilDateNoYear, civilMonthText, hebrewMonthName, hebrewNumeral, hebrewOfDay, timeText, weekdayText } from '../../i18n/dates.ts';
@@ -7,7 +7,7 @@ import { currentLang, fill, texts } from '../../i18n/index.ts';
 import { appStrings } from '../../i18n/strings/app.ts';
 import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
-import { activeLocation, allBands, allPassed, coveredMonths, headline, monthOfDay, monthRange, separations, shiftMonth, todayHere, type MonthRef } from '../../logic/calendar.ts';
+import { allBands, allPassed, coveredMonths, headline, isOver, monthOfDay, monthRange, nowHere, separations, shiftMonth, todayHere, type MonthRef } from '../../logic/calendar.ts';
 import { SeparationCard } from '../../ui/OnahCard.tsx';
 import { Icon } from '../../ui/icons.tsx';
 import { Button, confirmAction, Empty, IconButton, More, Notice, Row, Section, toast } from '../../ui/kit.tsx';
@@ -25,7 +25,7 @@ import { DaySheet } from './DaySheet.tsx';
 import { GoToDate } from './GoToDate.tsx';
 import { HefsekEditor } from './HefsekEditor.tsx';
 import { MonthGrid } from './MonthGrid.tsx';
-import { PatternQuestions, SkippingNotice } from './PatternQuestions.tsx';
+import { PatternQuestions, SkippingNotice, WaitingQuestion } from './PatternQuestions.tsx';
 import { SightingForm } from './SightingForm.tsx';
 
 /** What is open above the calendar. */
@@ -35,7 +35,7 @@ export type Opened =
   | { type: 'editSighting' | 'editHefsek'; id: string }
   | { type: 'note' | 'observation'; day: number; id?: string }
   | { type: 'custom'; day: number }
-  | { type: 'menu' | 'undo' | 'goTo' | 'send' | 'print' | 'minhag' };
+  | { type: 'menu' | 'undo' | 'goTo' | 'send' | 'print' | 'minhag' | 'question' };
 
 function monthTitle(ref: MonthRef): string {
   if (ref.calendar === 'civil') return civilMonthText(ref.year, ref.month);
@@ -54,7 +54,7 @@ function coveredText(month: MonthRef): string {
 function Status({ data, early, openDay }: { data: AppData; early: boolean; openDay: (day: number) => void }) {
   const { result } = useStore();
   const t = texts(calendarStrings);
-  const now = localMoment(Date.now(), activeLocation(data).tz);
+  const now = nowHere(data);
   const h = headline(result, now, early, data.settings.minhagPending);
   // The day is near, so the year is left out.
   const shownDate = (day: number): string => (data.settings.calendar === 'hebrew' ? hebrewOfDay(day, undefined, false) : civilDateNoYear(day));
@@ -75,9 +75,9 @@ function Status({ data, early, openDay }: { data: AppData; early: boolean; openD
       case 'today': return fill(t.todayLine, { date: today });
       case 'clean': return clean(h.n);
       case 'immersionTonight': return t.immersionTonight;
-      case 'hefsek': return fill(early ? t.earlyArmed : t.canHefsek, { date: shownDate(h.from) });
+      case 'hefsek': return !early && h.from <= now.day ? t.hefsekOpen : fill(early ? t.earlyArmed : t.canHefsek, { date: shownDate(h.from) });
       case 'immersion': return fill(t.immersionIs, { date: shownDate(h.day) });
-      case 'immersionPassed': return fill(t.immersionPassed, { date: shownDate(h.day) });
+      case 'immersionPassed': return allPassed(result, now) ? t.noneAhead : fill(t.immersionPassed, { date: shownDate(h.day) });
       case 'nextSighting': return fill(t.nextSighting, { date: shownDate(h.day) });
       case 'onahToday': case 'nextOnah': return separation(h.onot);
     }
@@ -108,7 +108,7 @@ function Legend({ data, star }: { data: AppData; star: boolean }) {
         {data.customOnot.length > 0 && <li><span class="swatch k-custom" />{c.custom}</li>}
         {star && <li><span class="day-star"><Icon name="star" size={20} /></span>{c.ovulation}</li>}
         {data.notes.length > 0 && <li><span class="mark" aria-hidden="true">{c.letterNote}</span>{c.note}</li>}
-        {data.observations.length > 0 && <li><span class="mark" aria-hidden="true">?</span>{t.addObservation}</li>}
+        {data.observations.length > 0 && <li><span class="mark" aria-hidden="true">?</span>{t.obsNew}</li>}
       </ul>
     </More>
   );
@@ -146,7 +146,7 @@ export function CalendarScreen() {
   };
   const openDay = (day: number): void => {
     setCursor(day);
-    if (settings.quickRecord && !error) {
+    if (settings.quickRecord && !error && day <= today) {
       const { next } = result;
       const recorded = data.cycles.some((c) => c.hefsek?.date === isoFromDay(day) || c.date === isoFromDay(day));
       if (!recorded && next.action === 'hefsek' && day >= (early || settings.minhagPending ? next.earliestWithOverride : next.earliestDay)) {
@@ -175,7 +175,9 @@ export function CalendarScreen() {
   // The permission for an early hefsek ends once there is no hefsek to record.
   if (early && result.next.action !== 'hefsek') setEarly(false);
   const canGoEarly = !error && !early && !settings.minhagPending && result.next.action === 'hefsek' && result.next.earliestWithOverride < result.next.earliestDay;
-  const upcoming = separations(result.expected).filter((s) => s.to.day >= today).slice(0, 4);
+  const now = nowHere(data);
+  const upcoming = separations(result.expected).filter((s) => !isOver(s.to, now)).slice(0, 4);
+  const passed = !settings.manualMode && allPassed(result, now);
   const thisMonth = monthRange(month).first <= today && today <= monthRange(month).last;
 
   return (
@@ -197,6 +199,8 @@ export function CalendarScreen() {
             : <button type="button" class="link" onClick={() => store.updateSettings({ manualMode: false })}>{t.manualOff}</button>}
         </div>
       )}
+      {passed && <div class="calendar-notice"><Notice tone="warning">{t.allPassed}</Notice></div>}
+      <WaitingQuestion onOpen={() => setOpened({ type: 'question' })} />
       <div class="month-head">
         <button type="button" class="icon-button turn-back" aria-label={t.previousMonth} onClick={() => turn(-1)}><Chevron /></button>
         <div class="month-title" aria-live="polite">
@@ -210,9 +214,9 @@ export function CalendarScreen() {
         {!thisMonth && <Button icon="calendar" onClick={() => showDay(today)}>{t.toToday}</Button>}
         <Legend data={data} star={result.ovulationDay !== null} />
         {result.skipping && <SkippingNotice alert={result.skipping} />}
-        {!settings.manualMode && data.cycles.length > 0 && !error && (
+        {!settings.manualMode && data.cycles.length > 0 && !error && !passed && (
           <Section title={t.upcoming}>
-            {upcoming.length === 0 ? (allPassed(result, today) ? <Notice tone="warning">{t.allPassed}</Notice> : <Empty>{t.upcomingNone}</Empty>) : (
+            {upcoming.length === 0 ? <Empty>{t.upcomingNone}</Empty> : (
               <div class="rows">{upcoming.map((s) => <SeparationCard key={s.first} separation={s} />)}</div>
             )}
             <div class="rows"><Row title={t.upcomingAll} onClick={() => goTo('vestot', 'onot')} /></div>
@@ -236,7 +240,7 @@ export function CalendarScreen() {
       {opened?.type === 'menu' && (
         <ActionsMenu
           onClose={close} {...(canGoEarly ? { onEarly: () => void armEarly() } : {})}
-          onChoose={(target) => setOpened(target === 'note' || target === 'custom' ? { type: target, day: cursor } : { type: target })}
+          onChoose={(target) => setOpened(target === 'note' || target === 'custom' ? { type: target, day: today } : { type: target })}
         />
       )}
       {opened?.type === 'undo' && <UndoSheet onClose={close} />}
@@ -244,7 +248,7 @@ export function CalendarScreen() {
       {opened?.type === 'minhag' && <MinhagPage onBack={close} />}
       {opened?.type === 'print' && <PrintPage onBack={close} />}
       {opened?.type === 'goTo' && <GoToDate day={cursor} onClose={close} onGo={(day) => { showDay(day); close(); }} />}
-      {!opened && <PatternQuestions />}
+      {opened?.type === 'question' && <PatternQuestions onClose={close} />}
     </div>
   );
 }

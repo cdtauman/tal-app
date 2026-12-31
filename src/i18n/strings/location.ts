@@ -16,11 +16,11 @@ export const locationStrings = defineStrings({
     sunCheck: 'בדקי שהשעות הגיוניות. אם לא, יש טעות בקואורדינטות או באזור הזמן.',
     polarTitle: 'אי אפשר לחשב במקום הזה',
     polarBody: 'ב{name} יש ימים שבהם השמש לא זורחת או לא שוקעת, ולכן אי אפשר לחשב עונות. צריך לשאול רב איך לנהוג שם.',
-    pageTitle: 'מיקום', unsaved: 'לא נשמר',
+    pageTitle: 'מקום', unsaved: 'לא נשמר',
     change: 'שינוי מקום', clearRecent: 'ניקוי הרשימה',
     coordinates: 'קואורדינטות',
     rule: 'המקום ישמש לרישומים הבאים. ראיות שכבר נרשמו לא ישתנו.',
-    leaveTitle: 'לצאת בלי לשמור?', leaveBody: 'המקום שבחרת עוד לא נשמר.', leave: 'יציאה בלי שמירה', stay: 'המשך עריכה',
+    leaveBody: 'המקום שבחרת עוד לא נשמר.', 
   },
   en: {
     pickTitle: 'Choose a place', search: 'Search for a city', searchHint: 'Search in Hebrew or Latin letters. It works offline.',
@@ -41,7 +41,7 @@ export const locationStrings = defineStrings({
     change: 'Choose another place', clearRecent: 'Clear recent places',
     coordinates: 'Coordinates',
     rule: 'This place is used for your next records. Sightings already recorded do not change.',
-    leaveTitle: 'Leave without saving?', leaveBody: 'The place you chose has not been saved.', leave: 'Leave without saving', stay: 'Stay here',
+    leaveBody: 'The place you chose has not been saved.', 
   },
   fr: {
     pickTitle: 'Choisir un lieu', search: 'Rechercher une ville', searchHint: 'Recherche en lettres hébraïques ou latines, même hors connexion.',
@@ -62,7 +62,7 @@ export const locationStrings = defineStrings({
     change: 'Choisir un autre lieu', clearRecent: 'Effacer les lieux récents',
     coordinates: 'Coordonnées',
     rule: 'Ce lieu servira pour vos prochaines saisies. Ce qui est déjà noté ne change pas.',
-    leaveTitle: 'Quitter sans enregistrer ?', leaveBody: 'Le lieu choisi n’est pas encore enregistré.', leave: 'Quitter sans enregistrer', stay: 'Rester ici',
+    leaveBody: 'Le lieu choisi n’est pas encore enregistré.', 
   },
   es: {
     pickTitle: 'Elegir un lugar', search: 'Buscar una ciudad', searchHint: 'Se puede buscar en letras hebreas o latinas, también sin conexión.',
@@ -83,7 +83,7 @@ export const locationStrings = defineStrings({
     change: 'Elegir otro lugar', clearRecent: 'Borrar los lugares recientes',
     coordinates: 'Coordenadas',
     rule: 'Este lugar se usará en los próximos registros. Lo ya registrado no cambia.',
-    leaveTitle: '¿Salir sin guardar?', leaveBody: 'El lugar elegido todavía no se ha guardado.', leave: 'Salir sin guardar', stay: 'Quedarse aquí',
+    leaveBody: 'El lugar elegido todavía no se ha guardado.', 
   },
   ru: {
     pickTitle: 'Выбор места', search: 'Поиск города', searchHint: 'Ищите на иврите или латинскими буквами. Интернет не нужен.',
@@ -104,6 +104,6 @@ export const locationStrings = defineStrings({
     change: 'Выбрать другое место', clearRecent: 'Очистить недавние места',
     coordinates: 'Координаты',
     rule: 'Это место будет использоваться для новых записей. Уже сделанные записи не изменятся.',
-    leaveTitle: 'Выйти без сохранения?', leaveBody: 'Выбранное место ещё не сохранено.', leave: 'Выйти без сохранения', stay: 'Остаться',
+    leaveBody: 'Выбранное место ещё не сохранено.', 
   },
 });

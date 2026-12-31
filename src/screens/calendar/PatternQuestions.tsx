@@ -1,4 +1,4 @@
-/** Windows about patterns. A question without an answer returns on every visit to the calendar. */
+/** Windows about patterns. A question without an answer waits in a line at the top of the calendar. */
 import { useState } from 'preact/hooks';
 import type { PatternAnswer, Question, SkippingAlert } from '../../../engine/src/index.ts';
 import { newId } from '../../core/model.ts';
@@ -6,9 +6,11 @@ import { useStore } from '../../core/store.ts';
 import { hebrewDayText } from '../../i18n/dates.ts';
 import { fill, texts } from '../../i18n/index.ts';
 import { calendarStrings } from '../../i18n/strings/calendar.ts';
+import { common } from '../../i18n/strings/common.ts';
 import { questionStrings } from '../../i18n/strings/questions.ts';
 import { patternText } from '../../logic/explain.ts';
-import { Button, Notice, Sheet, toast } from '../../ui/kit.tsx';
+import { Button, Notice, Sheet } from '../../ui/kit.tsx';
+import { doneToast } from './actions.tsx';
 
 type Texts = Record<keyof (typeof questionStrings)['he'], string>;
 
@@ -46,25 +48,35 @@ function windowFor(q: Question, t: Texts): Window {
   }
 }
 
-export function PatternQuestions() {
+/** Nothing opens by itself: these are questions to take to a rabbi, not to answer on the way. */
+export function WaitingQuestion({ onOpen }: { onOpen: () => void }) {
+  const { result } = useStore();
+  const t = texts(questionStrings);
+  const q = result.questions[0];
+  if (!q) return null;
+  return (
+    <div class="calendar-notice">
+      <Notice><strong>{windowFor(q, t).title}</strong> <button type="button" class="link" onClick={onOpen}>{t.openQuestion}</button></Notice>
+    </div>
+  );
+}
+
+export function PatternQuestions({ onClose }: { onClose: () => void }) {
   const store = useStore();
   const t = texts(questionStrings);
-  /** Questions put off during this visit. */
-  const [later, setLater] = useState<readonly string[]>([]);
-  const id = (q: Question): string => `${q.kind}|${q.key}`;
-  const q = store.result.questions.find((x) => !later.includes(id(x)));
+  const q = store.result.questions[0];
   if (!q) return null;
   const { title, body, answers } = windowFor(q, t);
-  const putOff = (): void => setLater([...later, id(q)]);
   const reply = (answer: PatternAnswer): void => {
     const last = store.data.cycles[store.data.cycles.length - 1]!;
     store.record('answerPattern', (d) => {
       d.cycles[d.cycles.length - 1]!.decisions.push({ id: newId(), question: q.kind, pattern: q.key, answer });
     }, last.date);
-    toast(t.saved);
+    doneToast(texts(common).saved);
+    onClose();
   };
   return (
-    <Sheet key={id(q)} title={title} onClose={putOff} footer={<Button onClick={putOff}>{t.later}</Button>}>
+    <Sheet title={title} onClose={onClose} footer={<Button onClick={onClose}>{t.later}</Button>}>
       <p>{body}</p>
       {answers.map((a) => (
         <div class="answer" key={a.answer}>

@@ -5,6 +5,7 @@ import { getStore } from '../core/store.ts';
 import type { ExpectedOnah, MinhagSettings } from '../../engine/src/index.ts';
 import { texts } from '../i18n/index.ts';
 import { calendarStrings } from '../i18n/strings/calendar.ts';
+import { More } from './kit.tsx';
 import { onahTitle, spanText } from './OnahCard.tsx';
 
 function List({ title, onot }: { title: string; onot: readonly ExpectedOnah[] }) {
@@ -31,8 +32,11 @@ export function Changes({ before, after }: { before: readonly ExpectedOnah[]; af
   if (added.length + removed.length === 0) return <p>{t.changesNone}</p>;
   return (
     <div class="changes">
-      <List title={t.changesRemoved} onot={removed} />
-      <List title={t.changesAdded} onot={added} />
+      <p>{t.changesSome}</p>
+      <More title={t.changesDetail}>
+        <List title={t.changesRemoved} onot={removed} />
+        <List title={t.changesAdded} onot={added} />
+      </More>
     </div>
   );
 }

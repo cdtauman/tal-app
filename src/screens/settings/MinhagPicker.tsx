@@ -1,10 +1,9 @@
 /** Choosing a custom, used in the settings and in the first run. */
 import { useState } from 'preact/hooks';
 import { minhagById, SETTING_OPTIONS, type MinhagSettings, type SettingKey } from '../../../engine/src/index.ts';
-import type { MinhagChoice } from '../../core/model.ts';
 import { texts } from '../../i18n/index.ts';
 import { minhagStrings } from '../../i18n/strings/minhag.ts';
-import { Choice, Notice, Section } from '../../ui/kit.tsx';
+import { Choice, More, Notice, Section } from '../../ui/kit.tsx';
 import {
   customsIn, GROUPS, minhagName, sameValue, SETTING_KEYS, settingName, settingValue, startOf, type MinhagDraft,
 } from './minhagText.ts';
@@ -36,14 +35,10 @@ export function MinhagPicker({ draft, saved, onChange }: {
 
   const setRule = (key: SettingKey, value: MinhagSettings[SettingKey]): void =>
     onChange({ ...draft, rules: { ...draft.rules, [key]: value } });
-  const pick = (id: MinhagChoice): void => {
-    if (id === 'custom') onChange({ minhag: 'custom', rules: saved ? structuredClone(saved) : {} });
-    else onChange(startOf(minhagById(id)));
-  };
-  const openCustom = (): void => {
-    if (open !== 'custom' && draft.minhag !== 'custom') pick('custom');
-    toggle('custom');
-  };
+  /** The first value chosen by hand is what makes the custom one of her own; only looking changes nothing. */
+  const setByHand = (key: SettingKey, value: MinhagSettings[SettingKey]): void =>
+    onChange(draft.minhag === 'custom' ? { ...draft, rules: { ...draft.rules, [key]: value } }
+      : { minhag: 'custom', rules: { ...(saved ? structuredClone(saved) : {}), [key]: value } });
 
   return (
     <div class="rows">
@@ -53,7 +48,7 @@ export function MinhagPicker({ draft, saved, onChange }: {
           {...(current?.group === group ? { value: minhagName(current.id) } : {})}
         >
           <Choice
-            label={t.approach} value={current?.id ?? null} onChange={pick}
+            label={t.approach} value={current?.id ?? null} onChange={(id) => onChange(startOf(minhagById(id)))}
             options={customsIn(group).map((m) => ({ value: m.id, label: minhagName(m.id) }))}
           />
           {current?.group === group && SETTING_KEYS.filter((k) => current.choices[k]).map((k) => (
@@ -61,11 +56,11 @@ export function MinhagPicker({ draft, saved, onChange }: {
           ))}
         </Fold>
       ))}
-      <Fold title={t.customGroup} value={t.customHint} open={open === 'custom'} onToggle={openCustom}>
+      <Fold title={t.customGroup} value={t.customHint} open={open === 'custom'} onToggle={() => toggle('custom')}>
         {SETTING_KEYS.map((k) => (
           <SettingChoice
-            key={k} name={k} offered={SETTING_OPTIONS[k]} value={draft.minhag === 'custom' ? draft.rules[k] : undefined}
-            onChange={(v) => setRule(k, v)}
+            key={k} name={k} offered={SETTING_OPTIONS[k]} value={draft.minhag === 'custom' ? draft.rules[k] : saved?.[k]}
+            onChange={(v) => setByHand(k, v)}
           />
         ))}
       </Fold>
@@ -73,32 +68,37 @@ export function MinhagPicker({ draft, saved, onChange }: {
   );
 }
 
-/** All eight values in words, before anything is saved, with a mark on the ones that were not confirmed. */
+/** What was chosen, before anything is saved: the values nobody confirmed are in view, and all eight open under them. */
 export function MinhagSummary({ draft }: { draft: MinhagDraft }) {
   const t = texts(minhagStrings);
   if (!draft.minhag) return null;
   const custom = draft.minhag === 'custom' ? null : minhagById(draft.minhag);
+  const facts = (keys: readonly SettingKey[], marked: boolean) => (
+    <dl class="facts">
+      {keys.map((k) => {
+        const value = draft.rules[k];
+        return (
+          <div key={k}>
+            <dt>{settingName(k)}</dt>
+            <dd>{value === undefined ? t.notChosen : settingValue(k, value)}</dd>
+            {marked && (
+              <dd class="uncertain">
+                <span class="badge">{t.uncertain}</span>
+                <span class="hint">{custom?.choices[k] ? t.unknownDefault : t.guessed}</span>
+              </dd>
+            )}
+          </div>
+        );
+      })}
+    </dl>
+  );
+  const uncertain = SETTING_KEYS.filter((k) => custom?.unconfirmed?.[k]);
   return (
-    <Section title={t.values}>
+    <Section>
       <div class="card">
         <h3>{minhagName(draft.minhag)}</h3>
-        <dl class="facts">
-          {SETTING_KEYS.map((k) => {
-            const value = draft.rules[k];
-            return (
-              <div key={k}>
-                <dt>{settingName(k)}</dt>
-                <dd>{value === undefined ? t.notChosen : settingValue(k, value)}</dd>
-                {custom?.unconfirmed?.[k] && (
-                  <dd class="uncertain">
-                    <span class="badge">{t.uncertain}</span>
-                    <span class="hint">{custom.choices[k] ? t.unknownDefault : t.guessed}</span>
-                  </dd>
-                )}
-              </div>
-            );
-          })}
-        </dl>
+        {uncertain.length > 0 && facts(uncertain, true)}
+        <More title={t.values}>{facts(SETTING_KEYS.filter((k) => !uncertain.includes(k)), false)}</More>
       </div>
       <Notice><p>{t.rabbiNote}</p><p>{t.namesNote}</p></Notice>
     </Section>

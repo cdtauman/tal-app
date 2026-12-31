@@ -7,16 +7,27 @@ import { Button, Field, Page, Row, Segmented, Select, Sheet, toast } from '../..
 
 type Text = keyof (typeof reminderStrings)['he'];
 
-const SLOTS: readonly { slot: ReminderSlot; name: Text; day: 'sameDay' | 'eveningBefore' }[] = [
-  { slot: 'hefsek', name: 'slotHefsek', day: 'sameDay' },
-  { slot: 'checksMorning', name: 'slotChecksMorning', day: 'sameDay' },
-  { slot: 'checksAfternoon', name: 'slotChecksAfternoon', day: 'sameDay' },
-  { slot: 'immersion', name: 'slotImmersion', day: 'sameDay' },
-  { slot: 'onahFromSunset', name: 'slotOnahFromSunset', day: 'sameDay' },
-  { slot: 'onahFromSunrise', name: 'slotOnahFromSunrise', day: 'eveningBefore' },
-  { slot: 'ovulation', name: 'slotOvulation', day: 'sameDay' },
-  { slot: 'health', name: 'slotHealth', day: 'sameDay' },
+interface Slot {
+  slot: ReminderSlot;
+  name: Text;
+  day: 'sameDay' | 'eveningBefore';
+  /** Whether that reminder is turned on. */
+  used: (r: ReminderSettings) => boolean;
+}
+
+const SLOTS: readonly Slot[] = [
+  { slot: 'hefsek', name: 'slotHefsek', day: 'sameDay', used: (r) => r.hefsek },
+  { slot: 'checksMorning', name: 'slotChecksMorning', day: 'sameDay', used: (r) => r.checks },
+  { slot: 'checksAfternoon', name: 'slotChecksAfternoon', day: 'sameDay', used: (r) => r.checks && r.checksAfternoon },
+  { slot: 'immersion', name: 'slotImmersion', day: 'sameDay', used: (r) => r.immersion },
+  { slot: 'onahFromSunset', name: 'slotOnahFromSunset', day: 'sameDay', used: (r) => r.onot },
+  { slot: 'onahFromSunrise', name: 'slotOnahFromSunrise', day: 'eveningBefore', used: (r) => r.onot },
+  { slot: 'ovulation', name: 'slotOvulation', day: 'sameDay', used: (r) => r.ovulation },
+  { slot: 'health', name: 'slotHealth', day: 'sameDay', used: (r) => r.health },
 ];
+
+/** Only the hours of reminders that are turned on. */
+export const slotsInUse = (r: ReminderSettings): Slot[] => SLOTS.filter((s) => s.used(r));
 
 const HOURS = [1, 2, 3, 4, 5, 6] as const;
 
@@ -35,7 +46,7 @@ export function ReminderTimesPage({ r, set, onBack }: ReminderPageProps) {
     <Page title={t.times} onBack={onBack}>
       <p class="hint">{t.timesHint}</p>
       <div class="rows">
-        {SLOTS.map(({ slot, name, day }) => (
+        {slotsInUse(r).map(({ slot, name, day }) => (
           <Row key={slot} title={t[name]} value={`${t[day]}, ${inWords(r.times[slot])}`} onClick={() => setOpen(slot)} />
         ))}
       </div>

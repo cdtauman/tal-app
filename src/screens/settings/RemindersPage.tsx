@@ -10,7 +10,7 @@ import { planReminders, reminderLanguage, remindersOn } from '../../logic/remind
 import type { PermissionState } from '../../platform/platform.ts';
 import { Button, Empty, Notice, Page, Row, Section, Select, toast, Toggle } from '../../ui/kit.tsx';
 import { ReminderPreparationPage } from './ReminderPreparation.tsx';
-import { ReminderTimesPage } from './ReminderTimes.tsx';
+import { ReminderTimesPage, slotsInUse } from './ReminderTimes.tsx';
 import { ReminderWordsPage } from './ReminderWords.tsx';
 
 /** Whether the phone lets the app show notifications, checked again whenever she comes back from its settings. */
@@ -96,8 +96,8 @@ export function RemindersPage({ onBack }: { onBack: () => void }) {
         <p class="hint">{t.channel}</p>
       </Section>
       <div class="rows">
-        <Row title={t.preparation} value={r.preparation.on ? r.preparation.name.trim() || t.on : t.off} onClick={() => setOpen('preparation')} />
-        <Row title={t.times} onClick={() => setOpen('times')} />
+        <Row title={t.preparation} value={!r.preparation.on ? t.off : r.preparation.days.length === 0 ? t.preparationUnfinished : r.preparation.name.trim() || t.on} onClick={() => setOpen('preparation')} />
+        {slotsInUse(r).length > 0 && <Row title={t.times} onClick={() => setOpen('times')} />}
         <Row title={t.discreet} value={r.discreet ? t.on : t.off} onClick={() => setOpen('words')} />
       </div>
       <Select<Lang | 'same'>

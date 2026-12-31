@@ -5,8 +5,9 @@ import { newId, type Contact } from '../../core/model.ts';
 import { useStore } from '../../core/store.ts';
 import { texts } from '../../i18n/index.ts';
 import { calendarStrings } from '../../i18n/strings/calendar.ts';
+import { common } from '../../i18n/strings/common.ts';
 import { contactStrings } from '../../i18n/strings/contact.ts';
-import { Button, Checkbox, Field, Notice, Page, revealError, Select, TextArea } from '../../ui/kit.tsx';
+import { Button, Checkbox, Field, Notice, Page, revealError, Select, TextArea, useChanged } from '../../ui/kit.tsx';
 import { HistoryPicker, rangeIsValid, rangeText, useHistoryChoice, writeHistory } from './HistoryPicker.tsx';
 import { ReviewPage, type Outgoing } from './ReviewPage.tsx';
 
@@ -51,6 +52,8 @@ export function MessagePage({ kind, withHistory = false, contact, start, onBack 
   const [tried, setTried] = useState(false);
   const [review, setReview] = useState<Outgoing | null>(null);
 
+  const changed = useChanged(address, name, subject, body);
+
   const saved = contacts.find((c) => c.id === chosen);
   const known = fixed ?? (chosen === ANSWERING ? answering?.email : saved?.email);
   const to = known ?? address.trim();
@@ -78,6 +81,7 @@ export function MessagePage({ kind, withHistory = false, contact, start, onBack 
   return (
     <Page
       title={contact?.name ?? (withHistory ? texts(calendarStrings).menuSend : kind === 'rabbi' ? t.askRabbi : t.support)} onBack={onBack}
+      unsaved={changed && texts(common).unsavedText}
       footer={<Button kind="primary" onClick={proceed}>{t.toReview}</Button>}
     >
       {kind === 'support' && !fixed && <Notice>{t.noSupport}</Notice>}

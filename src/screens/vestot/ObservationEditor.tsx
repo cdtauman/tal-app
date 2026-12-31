@@ -4,7 +4,7 @@ import { useStore } from '../../core/store.ts';
 import { texts } from '../../i18n/index.ts';
 import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
-import { Button, Checkbox, Choice, Field, Sheet, TextArea, toast } from '../../ui/kit.tsx';
+import { Button, Checkbox, Choice, Field, revealError, Sheet, TextArea, toast, useChanged } from '../../ui/kit.tsx';
 import { doneToast } from '../calendar/actions.tsx';
 import { askAbout } from '../contact/AskRabbi.tsx';
 
@@ -25,8 +25,13 @@ export function ObservationEditor({ item, date: startDate, onClose }: { item?: O
   const [answered, setAnswered] = useState(item?.answered ?? false);
   const [answer, setAnswer] = useState(item?.answer ?? '');
 
-  const complete = date !== '' && (type !== 'question' || text.trim() !== '');
+  const [tried, setTried] = useState(false);
+  const changed = useChanged(type, date, time, text, answered, answer);
+  /** A stain or a check says enough by itself. */
+  const noText = type === 'question' && !text.trim();
   const save = (send: boolean): void => {
+    setTried(true);
+    if (!date || noText) return revealError();
     const entry: Observation = {
       id: item?.id ?? newId(), date, type, text: text.trim(), answered,
       ...(time ? { time } : {}), ...(answered && answer.trim() ? { answer: answer.trim() } : {}),
@@ -45,10 +50,10 @@ export function ObservationEditor({ item, date: startDate, onClose }: { item?: O
   };
   return (
     <Sheet
-      title={item ? t.obsEdit : t.obsNew} onClose={onClose}
+      title={item ? t.obsEdit : t.obsNew} onClose={onClose} unsaved={changed && c.unsavedText}
       footer={(
         <>
-          <Button kind="primary" disabled={!complete} onClick={() => save(false)}>{c.save}</Button>
+          <Button kind="primary" onClick={() => save(false)}>{c.save}</Button>
           {item && <Button icon="trash" onClick={remove}>{c.delete}</Button>}
         </>
       )}
@@ -59,12 +64,12 @@ export function ObservationEditor({ item, date: startDate, onClose }: { item?: O
         options={(['stain', 'unclearCheck', 'question'] as const).map((value) => ({ value, label: observationName(value) }))}
       />
       <div class="field-pair">
-        <Field label={c.date} type="date" value={date} onInput={(e) => setDate(e.currentTarget.value)} />
+        <Field label={c.date} type="date" value={date} onInput={(e) => setDate(e.currentTarget.value)} {...(tried && !date ? { error: t.dateRequired } : {})} />
         <Field label={c.time} type="time" value={time} onInput={(e) => setTime(e.currentTarget.value)} />
       </div>
-      <TextArea label={c.text} value={text} onInput={(e) => setText(e.currentTarget.value)} />
+      <TextArea label={c.text} value={text} onInput={(e) => setText(e.currentTarget.value)} {...(tried && noText ? { error: t.textRequired } : {})} />
       <div class="rows"><Checkbox label={t.obsAnswered} checked={answered} onChange={setAnswered} /></div>
-      {!answered && <Button icon="mail" disabled={!complete} onClick={() => save(true)}>{t.obsSaveSend}</Button>}
+      {!answered && <Button icon="mail" onClick={() => save(true)}>{t.obsSaveSend}</Button>}
       {answered && <TextArea label={t.obsAnswer} value={answer} onInput={(e) => setAnswer(e.currentTarget.value)} />}
     </Sheet>
   );

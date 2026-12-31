@@ -10,6 +10,7 @@ import { common } from '../../i18n/strings/common.ts';
 import { activeLocation, allBands, allPassed, coveredMonths, headline, monthOfDay, monthRange, shiftMonth, todayHere, type MonthRef } from '../../logic/calendar.ts';
 import { kindName } from '../../logic/explain.ts';
 import { KindMark, OnahCard, onahTitle } from '../../ui/OnahCard.tsx';
+import { Icon } from '../../ui/icons.tsx';
 import { Button, confirmAction, Empty, IconButton, More, Notice, Row, Section, toast } from '../../ui/kit.tsx';
 import { goTo } from '../../ui/nav.ts';
 import { LockButton, TestingBar } from '../../ui/TopBar.tsx';
@@ -95,6 +96,7 @@ function Legend() {
         <li><KindMark kind="custom" />{c.custom}</li>
         <li><KindMark kind="note" />{c.note}</li>
         <li><span class="mark k-note" aria-hidden="true">?</span>{t.addObservation}</li>
+        <li><span class="day-star"><Icon name="star" size={20} /></span>{c.ovulation}</li>
       </ul>
       <p class="legend-sky"><span class="swatch swatch-sky" />{t.legendSky}</p>
     </More>

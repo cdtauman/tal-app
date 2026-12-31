@@ -10,6 +10,7 @@ import {
   bandsOnDay, dayInfo, monthRange, monthWeeks, weekBands, type Band, type DayInfo, type DayWord, type MonthRef, type PlacedBand,
 } from '../../logic/calendar.ts';
 import { kindLetter, kindName } from '../../logic/explain.ts';
+import { Icon } from '../../ui/icons.tsx';
 import { KindMark } from '../../ui/OnahCard.tsx';
 
 export function wordText(word: DayWord): string {
@@ -141,7 +142,10 @@ export function MonthGrid({ month, today, cursor, data, result, bands, immersion
                     <span class="day-second">{second}</span>
                   </span>
                   {newMonth && <span class="day-month">{newMonth}</span>}
-                  {d.words.map((w) => <span key={w} class={`day-word word-${w}`}>{wordText(w)}</span>)}
+                  {/* A sign and not the word, which anyone who glances at the screen could read. The legend and the day explain it. */}
+                  {d.words.map((w) => (w === 'ovulation'
+                    ? <span key={w} class="day-star"><Icon name="star" size={16} /></span>
+                    : <span key={w} class={`day-word word-${w}`}>{wordText(w)}</span>))}
                   {d.holidays.map((x) => (
                     <span key={x.key} class="day-holiday">{holidayText(x, false)}</span>
                   ))}

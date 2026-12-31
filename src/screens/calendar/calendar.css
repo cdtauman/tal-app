@@ -52,7 +52,8 @@
 .word-hefsek, .word-hefsekPossible { color: var(--k-clean-ink); }
 .word-immersion { color: var(--deep); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
 .word-mikvehClosed, .word-immersionPostponed { color: var(--danger); }
-.word-ovulation, .word-summerTime, .word-winterTime { color: var(--muted); font-weight: 500; }
+.day-star { color: var(--k-interval); line-height: 0; }
+.word-ongoing, .word-summerTime, .word-winterTime { color: var(--muted); font-weight: 500; }
 .day-marks { display: flex; gap: 0.15rem; font-size: 0.85rem; }
 
 .wash, .band, .sky { position: absolute; pointer-events: none; }

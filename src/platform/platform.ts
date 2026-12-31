@@ -38,6 +38,8 @@ export interface Platform {
   neutralIcon(): Promise<boolean | null>;
 
   reminderPermission(ask: boolean): Promise<PermissionState>;
+  /** Whether reminders may come at the exact minute. Asking opens a screen in the phone's settings. */
+  exactReminders(ask: boolean): Promise<PermissionState>;
   /** Replaces everything that was scheduled before. */
   scheduleReminders(list: readonly ScheduledReminder[]): Promise<void>;
   /** Shows one notification in a few seconds. */

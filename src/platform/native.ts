@@ -50,6 +50,15 @@ async function deleteFile(path: string): Promise<void> {
 const state = (value: string): PermissionState =>
   value === 'granted' ? 'granted' : value === 'denied' ? 'denied' : 'prompt';
 
+/** Where it is not known, the reminder is scheduled without the exact minute rather than not at all. */
+async function exactAllowed(): Promise<boolean> {
+  try {
+    return (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === 'granted';
+  } catch {
+    return false;
+  }
+}
+
 export const nativePlatform: Platform = {
   native: true,
 
@@ -87,15 +96,21 @@ export const nativePlatform: Platform = {
     const { display } = ask ? await LocalNotifications.requestPermissions() : await LocalNotifications.checkPermissions();
     return state(display);
   },
+  async exactReminders(ask) {
+    const { exact_alarm } = ask ? await LocalNotifications.changeExactNotificationSetting() : await LocalNotifications.checkExactNotificationSetting();
+    return state(exact_alarm);
+  },
   async scheduleReminders(list) {
     const { notifications } = await LocalNotifications.getPending();
     if (notifications.length > 0) await LocalNotifications.cancel({ notifications: notifications.map(({ id }) => ({ id })) });
     if (list.length === 0) return;
     // Lock-screen content stays hidden: the channel is private.
     await LocalNotifications.createChannel({ id: CHANNEL, name: 'תזכורות', importance: 4, visibility: 0 });
+    // Asking for an exact time without the permission would throw her into the phone's settings, at every opening of the app.
+    const isExactNotification = await exactAllowed();
     await LocalNotifications.schedule({
       notifications: list.map((r) => ({
-        id: r.id, title: r.title, body: r.body, channelId: CHANNEL, smallIcon: 'ic_stat_reminder',
+        id: r.id, title: r.title, body: r.body, channelId: CHANNEL, smallIcon: 'ic_stat_reminder', isExactNotification,
         schedule: { at: new Date(r.at), allowWhileIdle: true },
       })),
     });
@@ -104,7 +119,7 @@ export const nativePlatform: Platform = {
     await LocalNotifications.createChannel({ id: CHANNEL, name: 'תזכורות', importance: 4, visibility: 0 });
     await LocalNotifications.schedule({
       notifications: [{
-        id: 1, title, body, channelId: CHANNEL, smallIcon: 'ic_stat_reminder',
+        id: 1, title, body, channelId: CHANNEL, smallIcon: 'ic_stat_reminder', isExactNotification: await exactAllowed(),
         schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true },
       }],
     });

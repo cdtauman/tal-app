@@ -102,6 +102,7 @@ export const webPlatform: Platform = {
     const state = ask && Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
     return state === 'default' ? 'prompt' : state;
   },
+  exactReminders: async () => 'granted',
   async scheduleReminders(list: readonly ScheduledReminder[]) {
     timers.forEach(clearTimeout);
     timers.clear();

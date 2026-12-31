@@ -14,19 +14,23 @@ import { ReminderTimesPage } from './ReminderTimes.tsx';
 import { ReminderWordsPage } from './ReminderWords.tsx';
 
 /** Whether the phone lets the app show notifications, checked again whenever she comes back from its settings. */
-function usePermission(): { state: PermissionState | null; ask: () => Promise<void> } {
+function usePermission(): { state: PermissionState | null; exact: PermissionState | null; ask: () => Promise<void>; askExact: () => Promise<void> } {
   const { platform } = useStore();
   const [state, setState] = useState<PermissionState | null>(null);
+  const [exact, setExact] = useState<PermissionState | null>(null);
+  const readExact = (ask: boolean): Promise<void> => platform.exactReminders(ask).then(setExact, () => setExact(null));
   const read = (ask: boolean): Promise<void> => platform.reminderPermission(ask).then(setState, () => setState('unsupported'));
   useEffect(() => {
-    void read(false);
     const onShow = (): void => {
-      if (!document.hidden) void read(false);
+      if (document.hidden) return;
+      void read(false);
+      void readExact(false);
     };
+    onShow();
     document.addEventListener('visibilitychange', onShow);
     return () => document.removeEventListener('visibilitychange', onShow);
   }, []);
-  return { state, ask: () => read(true) };
+  return { state, exact, ask: () => read(true), askExact: () => readExact(true) };
 }
 
 export function RemindersPage({ onBack }: { onBack: () => void }) {
@@ -57,6 +61,12 @@ export function RemindersPage({ onBack }: { onBack: () => void }) {
         <Notice tone="warning">
           <p>{t.notAsked}</p>
           <Button kind="plain" onClick={() => void permission.ask()}>{t.allow}</Button>
+        </Notice>
+      )}
+      {on > 0 && permission.state === 'granted' && permission.exact !== null && permission.exact !== 'granted' && (
+        <Notice>
+          <p>{t.exactNeeds}</p>
+          <Button kind="plain" onClick={() => void permission.askExact()}>{t.exactAllow}</Button>
         </Notice>
       )}
       <Section title={t.what}>

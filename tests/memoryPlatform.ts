@@ -34,6 +34,7 @@ export class MemoryPlatform implements Platform {
   setNeutralIcon = async (): Promise<boolean> => false;
   neutralIcon = async (): Promise<boolean | null> => null;
   reminderPermission = async (): Promise<PermissionState> => 'granted';
+  exactReminders = async (): Promise<PermissionState> => 'granted';
   scheduleReminders = async (list: readonly ScheduledReminder[]): Promise<void> => {
     this.scheduled.push(list);
   };

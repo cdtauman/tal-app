@@ -93,6 +93,7 @@ export const webPlatform: Platform = {
   biometricOpen: () => Promise.reject(new Error('Not available in a browser')),
 
   setSecureScreen: async () => undefined,
+  setLightStatusIcons: async () => undefined,
   setNeutralIcon: async () => false,
   neutralIcon: async () => null,
 
@@ -115,6 +116,7 @@ export const webPlatform: Platform = {
   },
 
   shareFile: async (name, mime, content) => download(name, mime, content),
+  shareMessage: (text) => (navigator.share ? navigator.share({ text }) : navigator.clipboard.writeText(text)),
   async composeMail(to, subject, body) {
     window.location.href = mailLink(to, subject, body);
   },

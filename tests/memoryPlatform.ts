@@ -30,6 +30,7 @@ export class MemoryPlatform implements Platform {
   biometricOpen = (sealed: string): Promise<Bytes> =>
     this.fingerprintAccepted ? this.deviceOpen(sealed) : Promise.reject(new Error('Cancelled'));
   setSecureScreen = async (): Promise<void> => undefined;
+  setLightStatusIcons = async (): Promise<void> => undefined;
   setNeutralIcon = async (): Promise<boolean> => false;
   neutralIcon = async (): Promise<boolean | null> => null;
   reminderPermission = async (): Promise<PermissionState> => 'granted';
@@ -38,6 +39,7 @@ export class MemoryPlatform implements Platform {
   };
   testReminder = async (): Promise<void> => undefined;
   shareFile = async (): Promise<void> => undefined;
+  shareMessage = async (): Promise<void> => undefined;
   composeMail = async (): Promise<void> => undefined;
   print = async (): Promise<void> => undefined;
   pickTextFile = async (): Promise<string | null> => null;

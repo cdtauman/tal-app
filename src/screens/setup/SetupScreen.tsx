@@ -1,14 +1,16 @@
 /** The first run: a few short steps before the calendar opens. Nothing is saved as "done" until the last one. */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import type { GeoLocation } from '../../../engine/src/index.ts';
+import { todayIn, type GeoLocation } from '../../../engine/src/index.ts';
 import { useStore } from '../../core/store.ts';
 import { renamed } from '../../data/cities.ts';
+import { civilDateNoYear, weekdayText } from '../../i18n/dates.ts';
 import { fill, texts } from '../../i18n/index.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { minhagStrings } from '../../i18n/strings/minhag.ts';
 import { settingsStrings } from '../../i18n/strings/settings.ts';
 import { setupStrings } from '../../i18n/strings/setup.ts';
+import { defaultWord } from '../../logic/reminders.ts';
 import { Button, Checkbox, Empty, Notice, Row } from '../../ui/kit.tsx';
 import { pushOverlay } from '../../ui/overlay.ts';
 import { RestoreBackup } from '../settings/BackupPage.tsx';
@@ -19,7 +21,7 @@ import { isComplete, type MinhagDraft } from '../settings/minhagText.ts';
 import { SecretForm } from '../settings/SecretForm.tsx';
 import { LanguageChoice } from '../settings/SmallPages.tsx';
 
-const STEPS = ['language', 'notice', 'start', 'place', 'custom', 'lock'] as const;
+const STEPS = ['language', 'notice', 'start', 'place', 'custom', 'reminders', 'lock'] as const;
 
 export function SetupScreen() {
   const store = useStore();
@@ -32,6 +34,8 @@ export function SetupScreen() {
   const [place, setPlace] = useState<GeoLocation | null>(null);
   const [picking, setPicking] = useState(false);
   const [draft, setDraft] = useState<MinhagDraft>({ minhag: null, rules: {} });
+  const [later, setLater] = useState(false);
+  const [remind, setRemind] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const step = STEPS[at]!;
   const here = place && renamed(place, lang);
@@ -45,15 +49,29 @@ export function SetupScreen() {
   }, [at, restoring]);
 
   const finish = (): void => {
-    if (!here || !isComplete(draft)) return;
+    if (!here || !(later || isComplete(draft))) return;
     store.update((d) => {
       d.settings.location = here;
       d.settings.recentLocations = withRecent(here, []);
-      d.settings.minhag = draft.minhag;
-      d.settings.rules = draft.rules;
+      if (!later && isComplete(draft)) {
+        d.settings.minhag = draft.minhag;
+        d.settings.rules = draft.rules;
+      } else {
+        d.settings.minhagPending = true;
+        d.settings.manualMode = true;
+      }
+      if (remind) Object.assign(d.settings.reminders, { hefsek: true, checks: true, immersion: true, onot: true });
       d.welcomed = true;
     });
   };
+  const answer = (yes: boolean): void => {
+    setRemind(yes);
+    // The phone asks for its own permission, whose answer changes nothing here: the settings show it.
+    if (yes) void store.platform.reminderPermission(true).catch(() => undefined);
+    next();
+  };
+  const sample = todayIn(here?.tz ?? 'UTC') + 7;
+  const sampleDate = `${weekdayText(sample, lang)}, ${civilDateNoYear(sample, lang)}.`;
   const forward = (ready: boolean): ComponentChildren => <Button kind="primary" disabled={!ready} onClick={next}>{c.continue}</Button>;
 
   const views: Record<(typeof STEPS)[number], { title: string; body: ComponentChildren; foot: ComponentChildren }> = {
@@ -112,9 +130,28 @@ export function SetupScreen() {
           {!isComplete(draft) && (
             <p class="hint">{draft.minhag ? texts(minhagStrings).valuesMissing : texts(minhagStrings).chooseFirst}</p>
           )}
+          {!draft.minhag && (
+            <div class="rows"><Row title={t.customLater} value={t.customLaterHint} onClick={() => { setLater(true); next(); }} /></div>
+          )}
         </>
       ),
-      foot: forward(isComplete(draft)),
+      foot: <Button kind="primary" disabled={!isComplete(draft)} onClick={() => { setLater(false); next(); }}>{c.continue}</Button>,
+    },
+    reminders: {
+      title: t.remindTitle,
+      body: (
+        <>
+          <p>{t.remindBody}</p>
+          <p class="hint">{t.remindSample}</p>
+          <ul class="plan"><li><strong>{defaultWord('immersion', lang)}</strong><span>{sampleDate}</span></li></ul>
+        </>
+      ),
+      foot: (
+        <>
+          <Button onClick={() => answer(false)}>{t.remindNo}</Button>
+          <Button kind="primary" onClick={() => answer(true)}>{t.remindYes}</Button>
+        </>
+      ),
     },
     lock: {
       title: t.lockTitle,

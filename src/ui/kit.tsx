@@ -276,8 +276,12 @@ export function Select<T extends string | number>({ label, options, value, onCha
 }
 
 /** An explanation for whoever wants it, closed at first. */
-export function More({ title, children }: { title: string; children: ComponentChildren }) {
-  return <details class="more"><summary>{title}</summary><div class="more-body">{children}</div></details>;
+export function More({ title, open, children }: {
+  title: string;
+  /** Open from the start, when something inside is already filled in. */
+  open?: boolean; children: ComponentChildren;
+}) {
+  return <details class="more" open={open}><summary>{title}</summary><div class="more-body">{children}</div></details>;
 }
 
 export function Empty({ children }: { children: ComponentChildren }) {

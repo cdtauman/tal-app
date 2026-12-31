@@ -6,7 +6,8 @@ import { contactStrings } from '../../i18n/strings/contact.ts';
 import { Button, Notice, Page, revealError, toast } from '../../ui/kit.tsx';
 
 export interface Outgoing {
-  to: string;
+  /** Null when it goes out by sharing or copying. */
+  to: string | null;
   /** Shown beside the address when it is a saved contact. */
   toName?: string;
   subject: string;
@@ -25,23 +26,27 @@ export async function copyText(text: string): Promise<void> {
   }
 }
 
-/** Shares or saves a file, and says so when it did not work. Closing the share sheet is not a failure. */
-export async function shareText(name: string, mime: string, content: string): Promise<boolean> {
+/** Shares or saves something, and says so when it did not work. Closing the share sheet is not a failure. */
+async function share(run: () => Promise<void>): Promise<boolean> {
   try {
-    await getStore().platform.shareFile(name, mime, content);
+    await run();
     return true;
   } catch (e) {
-    if (!/cancel/i.test(e instanceof Error ? e.message : String(e))) toast(texts(contactStrings).exportFailed);
+    if (!/cancel|abort/i.test(e instanceof Error ? e.message : String(e))) toast(texts(contactStrings).exportFailed);
     return false;
   }
 }
 
+export const shareText = (name: string, mime: string, content: string): Promise<boolean> =>
+  share(() => getStore().platform.shareFile(name, mime, content));
+
 export function ReviewPage({ message, onBack, onDone }: { message: Outgoing; onBack: () => void; onDone: () => void }) {
   const t = texts(contactStrings);
   const [noApp, setNoApp] = useState(false);
-  const open = async (): Promise<void> => {
+  const { to } = message;
+  const open = async (address: string): Promise<void> => {
     try {
-      await getStore().platform.composeMail(message.to, message.subject, message.body);
+      await getStore().platform.composeMail(address, message.subject, message.body);
       onDone();
     } catch {
       setNoApp(true);
@@ -49,15 +54,18 @@ export function ReviewPage({ message, onBack, onDone }: { message: Outgoing; onB
     }
   };
   const whole = [message.subject, message.body].filter(Boolean).join('\n\n');
+  const sendMessage = (): void => void share(() => getStore().platform.shareMessage(whole));
   return (
     <Page
       title={t.reviewTitle} onBack={onBack}
-      footer={<Button kind="primary" icon="mail" onClick={() => void open()}>{t.openMail}</Button>}
+      footer={to
+        ? <Button kind="primary" icon="mail" onClick={() => void open(to)}>{t.openMail}</Button>
+        : <Button kind="primary" icon="share" onClick={sendMessage}>{t.share}</Button>}
     >
-      <Notice>{t.reviewHint}</Notice>
+      <Notice>{to ? t.reviewHint : t.reviewHintShare}</Notice>
       {noApp && <Notice tone="warning" alert>{t.noMailApp}</Notice>}
       <dl class="facts review-facts">
-        <div><dt>{t.reviewTo}</dt><dd>{message.toName && <>{message.toName} </>}<bdi>{message.to}</bdi></dd></div>
+        {to && <div><dt>{t.reviewTo}</dt><dd>{message.toName && <>{message.toName} </>}<bdi>{to}</bdi></dd></div>}
         <div><dt>{t.reviewRange}</dt><dd>{message.range ?? t.reviewNone}</dd></div>
         {message.subject && <div><dt>{t.subject}</dt><dd>{message.subject}</dd></div>}
       </dl>
@@ -66,6 +74,7 @@ export function ReviewPage({ message, onBack, onDone }: { message: Outgoing; onB
         <p class="message-text" dir="auto">{message.body}</p>
       </section>
       <div class="button-row">
+        {to && <Button icon="share" onClick={sendMessage}>{t.share}</Button>}
         <Button icon="share" onClick={() => void shareText('tal.txt', 'text/plain', `${whole}\n`)}>{t.shareFile}</Button>
         <Button onClick={() => void copyText(whole)}>{t.copy}</Button>
       </div>

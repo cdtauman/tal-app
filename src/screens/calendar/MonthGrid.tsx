@@ -70,18 +70,20 @@ interface Props {
   data: AppData;
   result: EngineResult;
   bands: readonly Band[];
+  /** The immersion nights of earlier cycles. */
+  immersions: ReadonlyMap<string, number>;
   onOpen: (day: number) => void;
   onMove: (day: number) => void;
 }
 
-export function MonthGrid({ month, today, cursor, data, result, bands, onOpen, onMove }: Props) {
+export function MonthGrid({ month, today, cursor, data, result, bands, immersions, onOpen, onMove }: Props) {
   const lang = currentLang();
   const { rtl } = languageInfo(lang);
   const t = texts(calendarStrings);
   const grid = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const { first, last } = monthRange(month);
-  const weeks = useMemo(() => monthWeeks(month).map((days) => days.map((d) => dayInfo(d, data, result))), [month, data, result]);
+  const weeks = useMemo(() => monthWeeks(month).map((days) => days.map((d) => dayInfo(d, data, result, immersions))), [month, data, result, immersions]);
   const markAbroad = data.settings.holidays === 'both';
 
   useEffect(() => {
@@ -140,7 +142,7 @@ export function MonthGrid({ month, today, cursor, data, result, bands, onOpen, o
                   </span>
                   {newMonth && <span class="day-month">{newMonth}</span>}
                   {d.words.map((w) => <span key={w} class={`day-word word-${w}`}>{wordText(w)}</span>)}
-                  {d.holidays.filter((x) => x.key !== 'roshChodesh' || !newMonth).map((x) => (
+                  {d.holidays.map((x) => (
                     <span key={x.key} class="day-holiday">{holidayText(x, false)}</span>
                   ))}
                   {(d.hasNote || d.hasObservation) && (

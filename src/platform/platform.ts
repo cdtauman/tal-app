@@ -31,6 +31,8 @@ export interface Platform {
 
   /** Hides the content in the recent-apps screen and blocks screenshots. */
   setSecureScreen(on: boolean): Promise<void>;
+  /** Light clock and icons at the top of the phone, for the screens that have a dark bar behind them. */
+  setLightStatusIcons(on: boolean): Promise<void>;
   /** Neutral or ordinary icon and name on the home screen. Resolves false when unsupported. */
   setNeutralIcon(on: boolean): Promise<boolean>;
   neutralIcon(): Promise<boolean | null>;
@@ -43,6 +45,8 @@ export interface Platform {
 
   /** Opens the system share sheet. The user chooses where it goes, and may cancel. */
   shareFile(name: string, mime: string, content: string): Promise<void>;
+  /** The same for a message, which a chat app can take as it is. */
+  shareMessage(text: string): Promise<void>;
   /** Opens a message in the mail app, filled in. Nothing is sent until the user sends it there. */
   composeMail(to: string, subject: string, body: string): Promise<void>;
   /** Opens the print dialog, where the page can also be saved as PDF. */

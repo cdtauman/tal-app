@@ -97,3 +97,32 @@ test('a message to a partner holds one line for each chosen thing', () => {
   assert.equal(partnerMessage(data, result, today, { hefsek: false, immersion: true, onot: false, discreet: false }).split('\n').length, 1);
   assert.equal(partnerMessage(data, result, today, { hefsek: false, immersion: false, onot: false, discreet: false }), '');
 });
+
+test('an hour that is not known is said to be so, and comes back from the table file the same', () => {
+  const data = sample();
+  Object.assign(data.cycles[0]!, { time: '00:00', partOnly: 'beforeSunrise' });
+  const text = history(data, run(data), today, { range: all, notes: false }, 'text');
+  assert.ok(text.includes('השעה לא ידועה') && !text.includes('00:00'));
+  const csv = historyCsv(data, { range: all, notes: false });
+  assert.ok(!csv.includes('00:00'));
+  const back = readHistory(csv, DEFAULT_LOCATION).cycles[0]!;
+  assert.deepEqual([back.time, back.partOnly], ['00:00', 'beforeSunrise']);
+});
+
+test('the message to a partner writes a date once, in neutral words or in her own', () => {
+  const data = sample();
+  const onot = { hefsek: false, immersion: true, onot: true, discreet: true };
+  const text = partnerMessage(data, run(data), today, onot);
+  for (const real of ['טבילה', 'עונת', 'וסת', 'הפסק', 'בינונית', 'הפלגה']) assert.ok(!text.includes(real), real);
+  assert.match(text, /סוף הספירה: /);
+  assert.ok(text.split('\n').some((l) => /^שומרים מרחק: \S+ \d+\.\d+, \d\d:\d\d עד \d\d:\d\d$/.test(l)), text);
+  data.settings.reminders.discreetWords = { immersion: 'הערב שלנו' };
+  assert.match(partnerMessage(data, run(data), today, onot), /הערב שלנו: /);
+});
+
+test('while no custom is chosen, the summary says so and shows no values', () => {
+  const data = sample();
+  Object.assign(data.settings, { minhagPending: true, manualMode: true });
+  const text = summary(data, run(data), today, { range: all, notes: false, questions: false }, 'text');
+  assert.match(text, /מנהג: עוד לא נבחר\n\n/);
+});

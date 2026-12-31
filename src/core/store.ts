@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { minhagById, type EngineResult } from '../../engine/src/index.ts';
 import type { Platform } from '../platform/platform.ts';
 import { openWithCode, sealWithCode, toBytes, fromBytes, type CodeSealed } from './crypto.ts';
-import { computeHistory, sortCycles, type Computed } from './history.ts';
+import { computeHistory, pastImmersions, sortCycles, type Computed } from './history.ts';
 import { emptyData, type AppData, type Lang, type Settings } from './model.ts';
 import { Vault } from './vault.ts';
 
@@ -53,6 +53,7 @@ export class Store {
   private current: AppData;
   private steps: UndoStep[] = [];
   private computed: Computed | null = null;
+  private immersions: ReadonlyMap<string, number> | null = null;
   private readonly listeners = new Set<() => void>();
 
   constructor(platform: Platform, language: Lang) {
@@ -81,6 +82,13 @@ export class Store {
     return this.calculation.result;
   }
 
+  /** The immersion nights of the sightings before the latest one, by the id of the sighting. */
+  get pastImmersions(): ReadonlyMap<string, number> {
+    const { cycles, settings } = this.current;
+    this.immersions ??= pastImmersions(cycles, settings.rules, settings.manualMode);
+    return this.immersions;
+  }
+
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -88,6 +96,7 @@ export class Store {
 
   private changed(): void {
     this.computed = null;
+    this.immersions = null;
     for (const listener of [...this.listeners]) listener();
   }
 

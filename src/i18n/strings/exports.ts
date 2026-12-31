@@ -9,6 +9,9 @@ export const exportStrings = defineStrings({
     customTitle: 'המנהג וההגדרות', customName: 'מנהג', sightingsTitle: 'ראיות', expectedTitle: 'עונות שהאפליקציה מחשבת', fixedTitle: 'וסת קבוע',
     questionsTitle: 'שאלות פתוחות', noFixed: 'לא נקבע', none: 'אין', openRules: 'כללים שמחכים לאישור רב',
     partnerTitle: 'עדכון', partnerImmersion: '{word}: {date}, אחרי צאת הכוכבים', partnerHefsek: '{word}: אפשרי מ-{date}', partnerOnah: '{word}: {span}',
+    partnerWordHefsek: 'תחילת הספירה',
+    partnerWordImmersion: 'סוף הספירה',
+    partnerWordOnah: 'שומרים מרחק',
   },
   en: {
     historyTitle: 'History of sightings', summaryTitle: 'Summary for a rabbi', created: 'Made on {date}', range: 'Sightings from {from} to {to}',
@@ -17,6 +20,9 @@ export const exportStrings = defineStrings({
     customTitle: 'Custom and settings', customName: 'Custom', sightingsTitle: 'Sightings', expectedTitle: 'Onot calculated by the app', fixedTitle: 'Fixed veset',
     questionsTitle: 'Open questions', noFixed: 'Not established', none: 'None', openRules: 'Rules waiting for a rabbi’s approval',
     partnerTitle: 'Update', partnerImmersion: '{word}: {date}, after nightfall', partnerHefsek: '{word}: possible from {date}', partnerOnah: '{word}: {span}',
+    partnerWordHefsek: 'Start of the count',
+    partnerWordImmersion: 'End of the count',
+    partnerWordOnah: 'Keeping a distance',
   },
   fr: {
     historyTitle: 'Historique', summaryTitle: 'Résumé pour un rabbin', created: 'Établi le {date}', range: 'Du {from} au {to}',
@@ -25,6 +31,9 @@ export const exportStrings = defineStrings({
     customTitle: 'Coutume et réglages', customName: 'Coutume', sightingsTitle: 'Débuts de règles', expectedTitle: 'Onot calculées par l’application', fixedTitle: 'Veset fixe',
     questionsTitle: 'Questions ouvertes', noFixed: 'Non établi', none: 'Aucune', openRules: 'Règles en attente de l’accord d’un rabbin',
     partnerTitle: 'Information', partnerImmersion: '{word} : {date}, après la sortie des étoiles', partnerHefsek: '{word} : possible à partir du {date}', partnerOnah: '{word} : {span}',
+    partnerWordHefsek: 'Début du compte',
+    partnerWordImmersion: 'Fin du compte',
+    partnerWordOnah: 'On garde ses distances',
   },
   es: {
     historyTitle: 'Historial', summaryTitle: 'Resumen para un rabino', created: 'Hecho el {date}', range: 'Del {from} al {to}',
@@ -33,6 +42,9 @@ export const exportStrings = defineStrings({
     customTitle: 'Costumbre y ajustes', customName: 'Costumbre', sightingsTitle: 'Sangrados', expectedTitle: 'Onot que calcula la aplicación', fixedTitle: 'Véset fijo',
     questionsTitle: 'Preguntas abiertas', noFixed: 'No establecido', none: 'Ninguna', openRules: 'Reglas pendientes de la aprobación de un rabino',
     partnerTitle: 'Aviso', partnerImmersion: '{word}: {date}, después de la salida de las estrellas', partnerHefsek: '{word}: posible desde el {date}', partnerOnah: '{word}: {span}',
+    partnerWordHefsek: 'Inicio de la cuenta',
+    partnerWordImmersion: 'Fin de la cuenta',
+    partnerWordOnah: 'Guardamos distancia',
   },
   ru: {
     historyTitle: 'История записей', summaryTitle: 'Сводка для раввина', created: 'Составлено {date}', range: 'Записи с {from} по {to}',
@@ -41,5 +53,8 @@ export const exportStrings = defineStrings({
     customTitle: 'Обычай и настройки', customName: 'Обычай', sightingsTitle: 'Записи', expectedTitle: 'Онот, рассчитанные приложением', fixedTitle: 'Постоянный весет',
     questionsTitle: 'Открытые вопросы', noFixed: 'Не установлен', none: 'Нет', openRules: 'Правила, которые ждут одобрения раввина',
     partnerTitle: 'Сообщение', partnerImmersion: '{word}: {date}, после выхода звёзд', partnerHefsek: '{word}: можно с {date}', partnerOnah: '{word}: {span}',
+    partnerWordHefsek: 'Начало счёта',
+    partnerWordImmersion: 'Конец счёта',
+    partnerWordOnah: 'Держим расстояние',
   },
 });

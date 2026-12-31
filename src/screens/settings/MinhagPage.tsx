@@ -11,12 +11,12 @@ import { isComplete, sameRules, type MinhagDraft } from './minhagText.ts';
 
 export function MinhagPage({ onBack }: { onBack: () => void }) {
   const store = useStore();
-  const { minhag, rules, manualMode } = store.settings;
+  const { minhag, rules, manualMode, minhagPending } = store.settings;
   const t = texts(minhagStrings);
-  const [draft, setDraft] = useState<MinhagDraft>(() => ({ minhag, rules: structuredClone(rules) }));
+  const [draft, setDraft] = useState<MinhagDraft>(() => (minhagPending ? { minhag: null, rules: {} } : { minhag, rules: structuredClone(rules) }));
 
-  const dirty = draft.minhag !== minhag || !sameRules(draft.rules, rules);
-  const compare = isComplete(draft) && store.data.cycles.length > 0 && !sameRules(draft.rules, rules);
+  const dirty = minhagPending ? draft.minhag !== null : draft.minhag !== minhag || !sameRules(draft.rules, rules);
+  const compare = !minhagPending && isComplete(draft) && store.data.cycles.length > 0 && !sameRules(draft.rules, rules);
   const after = useMemo(() => (compare && isComplete(draft) ? expectedWith({ rules: draft.rules }) : []), [draft, compare]);
 
   const leave = async (): Promise<void> => {
@@ -25,7 +25,8 @@ export function MinhagPage({ onBack }: { onBack: () => void }) {
   };
   const save = (): void => {
     if (!isComplete(draft)) return;
-    store.updateSettings({ minhag: draft.minhag, rules: draft.rules });
+    // The first choice also begins the calculation, which waited for it.
+    store.updateSettings({ minhag: draft.minhag, rules: draft.rules, ...(minhagPending ? { minhagPending: false, manualMode: false } : {}) });
     toast(t.savedToast);
     onBack();
   };
@@ -34,7 +35,7 @@ export function MinhagPage({ onBack }: { onBack: () => void }) {
       title={t.title} onBack={() => void leave()}
       footer={<Button kind="primary" disabled={!dirty || !isComplete(draft)} onClick={save}>{texts(common).save}</Button>}
     >
-      <Section><MinhagPicker draft={draft} saved={rules} onChange={setDraft} /></Section>
+      <Section><MinhagPicker draft={draft} saved={minhagPending ? null : rules} onChange={setDraft} /></Section>
       <MinhagSummary draft={draft} />
       {compare && (
         <Section title={t.comparison}>

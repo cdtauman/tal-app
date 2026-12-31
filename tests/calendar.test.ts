@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compute, dayFromIso, isoFromDay, minhagById } from '../engine/src/index.ts';
-import { BLOCKING, historyProblems } from '../src/core/history.ts';
+import { compute, dayFromIso, isoFromDay, minhagById, onahIndex, onahOfTime } from '../engine/src/index.ts';
+import { BLOCKING, historyProblems, pastImmersions } from '../src/core/history.ts';
 import { emptyData, toEvents, type AppData } from '../src/core/model.ts';
 import {
   allBands, allPassed, bandsOnDay, cleanDayNumber, coveredMonths, dayInfo, headline, holidayPlace, isFuture, monthOfDay, monthRange, monthWeeks,
-  shiftMonth, weekBands,
+  shiftMonth, startOfPart, weekBands,
 } from '../src/logic/calendar.ts';
 import { sightingDateText } from '../src/logic/explain.ts';
 
@@ -141,8 +141,11 @@ test('the top of the calendar says one thing: what can be recorded, then the imm
   const recorded = data.cycles.slice(0, 2);
   const result = compute(toEvents(recorded), data.settings.rules);
   const evening = result.immersion!.eveningDay;
-  assert.deepEqual(at(recorded, '2026-09-09'), { type: 'immersion', day: evening });
-  assert.deepEqual(at(recorded, isoFromDay(evening), 1439), { type: 'immersion', day: evening });
+  // On a clean day: which one it is, and the immersion night. On that evening: the immersion first.
+  assert.deepEqual(at(recorded, '2026-09-09'), { type: 'clean', day: dayFromIso('2026-09-09'), n: 1, evening });
+  assert.deepEqual(at(recorded, '2026-09-08'), { type: 'immersion', day: evening });
+  const tonight = at(recorded, isoFromDay(evening), 1439);
+  assert.equal(tonight.type, 'immersionTonight');
 
   const minute = (m: { day: number; minutes: number }) => m.day * 1440 + m.minutes;
   const after = [...result.expected].filter((o) => o.from.day > evening + 1).sort((a, b) => minute(a.from) - minute(b.from));
@@ -153,4 +156,37 @@ test('the top of the calendar says one thing: what can be recorded, then the imm
   assert.ok(during.type === 'onahToday' && during.onot.includes(first));
   const last = Math.max(...result.expected.map((o) => o.to.day));
   assert.deepEqual(headline(result, { day: last + 1, minutes: 0 }), { type: 'immersionPassed', day: evening });
+});
+
+test('without a custom the calendar says only the date where a hefsek would depend on one', () => {
+  const data = sample();
+  const result = compute(toEvents(data.cycles), data.settings.rules);
+  const day = dayFromIso('2026-10-05');
+  assert.deepEqual(headline(result, { day, minutes: 600 }, false, true), { type: 'today', day });
+  if (result.next.action !== 'hefsek') assert.fail();
+  const first = result.next.earliestDay;
+  assert.ok(dayInfo(first, data, result).words.includes('hefsekPossible'));
+  data.settings.minhagPending = true;
+  assert.ok(!dayInfo(first, data, result).words.includes('hefsekPossible'));
+});
+
+test('the immersion night of an earlier cycle stays, unless the next sighting came before it', () => {
+  const data = sample();
+  const past = pastImmersions(data.cycles, data.settings.rules, false);
+  assert.deepEqual([...past.keys()], ['a', 'b']);
+  assert.equal(past.get('a'), compute(toEvents(data.cycles.slice(0, 1)), data.settings.rules).immersion!.eveningDay);
+  const result = compute(toEvents(data.cycles), data.settings.rules);
+  assert.ok(dayInfo(past.get('a')!, data, result, past).words.includes('immersion'));
+  const early = structuredClone(data.cycles);
+  early[1]!.date = '2026-08-17';
+  assert.ok(!pastImmersions(early.slice(0, 2), data.settings.rules, false).has('a'));
+});
+
+test('a part of the day stands for an hour inside the same onah', () => {
+  const day = dayFromIso('2026-08-05');
+  for (const [part, onah] of [
+    ['beforeSunrise', onahIndex(day, 'night')], ['day', onahIndex(day, 'day')], ['afterSunset', onahIndex(day + 1, 'night')],
+  ] as const) {
+    assert.equal(onahOfTime(day, startOfPart(part, day, beitShemesh)!, beitShemesh), onah, part);
+  }
 });

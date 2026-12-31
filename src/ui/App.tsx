@@ -4,6 +4,7 @@ import { languageInfo, texts } from '../i18n/index.ts';
 import { appStrings } from '../i18n/strings/app.ts';
 import { common } from '../i18n/strings/common.ts';
 import { CalendarScreen } from '../screens/calendar/CalendarScreen.tsx';
+import { AskRabbiHost } from '../screens/contact/AskRabbi.tsx';
 import { ContactScreen } from '../screens/contact/ContactScreen.tsx';
 import { ResourcesScreen } from '../screens/resources/ResourcesScreen.tsx';
 import { SettingsScreen } from '../screens/settings/SettingsScreen.tsx';
@@ -48,6 +49,10 @@ function Main() {
   const store = useStore();
   const { tab, visit, vestotView } = usePlace();
   const t = texts(appStrings);
+  useEffect(() => {
+    void store.platform.setLightStatusIcons(true).catch(() => undefined);
+    return () => void store.platform.setLightStatusIcons(false).catch(() => undefined);
+  }, []);
   return (
     <div class="shell">
       {/* The calendar has a header of its own, with the message for today. */}
@@ -76,6 +81,7 @@ function Main() {
           </button>
         ))}
       </nav>
+      <AskRabbiHost />
     </div>
   );
 }

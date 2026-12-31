@@ -216,13 +216,13 @@ export const policyText = (key: PolicyKey, lang: Lang = currentLang()): string =
 /** The page that lists what still waits for a rabbi. The questions are section 11 of the rules document, in our own words. */
 export const policyPageStrings = defineStrings({
   he: {
-    title: 'מצב הכללים',
+    title: 'מה עוד לא נבדק',
     intro: 'החישובים נבנו מכללים שעוד לא נבדקו אצל רב. כאן רשום מה ודאי יותר, מה פחות, ומה צריך לשאול.',
-    questionsTitle: 'שאלות לרב', rulesTitle: 'הכללים', related: 'שאלות לרב: {numbers}', ruleCount: 'כלל אחד|שני כללים|{n} כללים',
-    confirmed: 'נצפו בכמה דוגמאות', confirmedHint: 'החישוב תואם כמה דוגמאות, אבל רב עוד צריך לאשר אותו.',
-    observedOnce: 'נצפו בדוגמה אחת', observedOnceHint: 'דוגמה אחת בלבד, ולכן ייתכן שהכלל רחב או צר יותר.',
-    assumption: 'השערות', assumptionHint: 'לא נבדקו בשום דוגמה.',
-    gap: 'חסר מידע', gapHint: 'אין לנו מידע על המקרה. זו בחירה זמנית עד שתהיה תשובה.',
+    questionsTitle: 'שאלות לרב', rulesTitle: 'הכללים', related: 'קשור לשאלות {numbers} למטה', ruleCount: 'כלל אחד|שני כללים|{n} כללים',
+    confirmed: 'נבדק מול כמה דוגמאות', confirmedHint: 'החישוב יצא נכון בכמה דוגמאות. רב עוד צריך לאשר.',
+    observedOnce: 'נבדק מול דוגמה אחת', observedOnceHint: 'דוגמה אחת לא מספיקה כדי לדעת בדיוק מתי הכלל נכון.',
+    assumption: 'ניחושים שלנו', assumptionHint: 'לא בדקנו אותם מול שום דוגמה.',
+    gap: 'לא ידוע', gapHint: 'לא ידוע לנו מה נכון כאן. בחרנו משהו זמני עד שתהיה תשובה.',
     q1: 'האם הערכים של כל מנהג נכונים, לפי הפוסק שלו?',
     q2: 'לאיזו עונה שייכת ראייה בדיוק בדקת השקיעה או הזריחה? ומה עושים כשלא יודעים את השעה?',
     q3: 'האם מספיק לחשב שקיעה לפי גובה פני הים, או שצריך זמנים מקומיים או להחמיר?',
@@ -238,7 +238,7 @@ export const policyPageStrings = defineStrings({
   en: {
     title: 'Status of the rules',
     intro: 'The calculations are built from rules that a rabbi has not yet checked. This page lists what is more certain, what is less, and what to ask.',
-    questionsTitle: 'Questions for a rabbi', rulesTitle: 'The rules', related: 'Questions for a rabbi: {numbers}', ruleCount: '{n} rule|{n} rules',
+    questionsTitle: 'Questions for a rabbi', rulesTitle: 'The rules', related: 'See questions {numbers} below', ruleCount: '{n} rule|{n} rules',
     confirmed: 'Seen in several examples', confirmedHint: 'The calculation matches several examples, but a rabbi still has to approve it.',
     observedOnce: 'Seen in one example', observedOnceHint: 'One example only, so the real rule may be wider or narrower.',
     assumption: 'Guesses', assumptionHint: 'Not checked in any example.',
@@ -258,7 +258,7 @@ export const policyPageStrings = defineStrings({
   fr: {
     title: 'État des règles',
     intro: 'Les calculs reposent sur des règles qu’aucun rabbin n’a encore vérifiées. Cette page indique ce qui est plus sûr, ce qui l’est moins et ce qu’il faut demander.',
-    questionsTitle: 'Questions pour un rabbin', rulesTitle: 'Les règles', related: 'Questions pour un rabbin : {numbers}', ruleCount: '{n} règle|{n} règles',
+    questionsTitle: 'Questions pour un rabbin', rulesTitle: 'Les règles', related: 'Voir les questions {numbers} ci-dessous', ruleCount: '{n} règle|{n} règles',
     confirmed: 'Observées dans plusieurs exemples', confirmedHint: 'Le calcul correspond à plusieurs exemples, mais un rabbin doit encore l’approuver.',
     observedOnce: 'Observées dans un seul exemple', observedOnceHint: 'Un seul exemple : la règle réelle peut être plus large ou plus étroite.',
     assumption: 'Hypothèses', assumptionHint: 'Aucun exemple ne les a vérifiées.',
@@ -278,7 +278,7 @@ export const policyPageStrings = defineStrings({
   es: {
     title: 'Estado de las reglas',
     intro: 'Los cálculos se basan en reglas que ningún rabino ha revisado todavía. Aquí se indica qué es más seguro, qué lo es menos y qué hay que preguntar.',
-    questionsTitle: 'Preguntas para un rabino', rulesTitle: 'Las reglas', related: 'Preguntas para un rabino: {numbers}', ruleCount: '{n} regla|{n} reglas',
+    questionsTitle: 'Preguntas para un rabino', rulesTitle: 'Las reglas', related: 'Vea las preguntas {numbers} abajo', ruleCount: '{n} regla|{n} reglas',
     confirmed: 'Vistas en varios ejemplos', confirmedHint: 'El cálculo coincide con varios ejemplos, pero un rabino todavía debe aprobarlo.',
     observedOnce: 'Vistas en un solo ejemplo', observedOnceHint: 'Un solo ejemplo, así que la regla real puede ser más amplia o más estrecha.',
     assumption: 'Suposiciones', assumptionHint: 'No se han comprobado en ningún ejemplo.',
@@ -298,7 +298,7 @@ export const policyPageStrings = defineStrings({
   ru: {
     title: 'Состояние правил',
     intro: 'Расчёты построены на правилах, которые раввин ещё не проверил. Здесь указано, что более надёжно, что менее, и о чём нужно спросить.',
-    questionsTitle: 'Вопросы раввину', rulesTitle: 'Правила', related: 'Вопросы раввину: {numbers}', ruleCount: '{n} правило|{n} правила|{n} правил',
+    questionsTitle: 'Вопросы раввину', rulesTitle: 'Правила', related: 'См. вопросы {numbers} ниже', ruleCount: '{n} правило|{n} правила|{n} правил',
     confirmed: 'Замечены в нескольких примерах', confirmedHint: 'Расчёт совпадает с несколькими примерами, но раввин ещё должен его одобрить.',
     observedOnce: 'Замечены в одном примере', observedOnceHint: 'Всего один пример, поэтому настоящее правило может быть шире или уже.',
     assumption: 'Предположения', assumptionHint: 'Не проверены ни на одном примере.',

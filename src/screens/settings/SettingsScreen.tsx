@@ -23,9 +23,9 @@ const PAGES = {
   display: DisplayPage, privacy: PrivacyPage, backup: BackupPage, rules: RulesPage, about: AboutPage,
 };
 
-async function setManualMode(on: boolean): Promise<void> {
+async function setManualMode(on: boolean, was: boolean): Promise<void> {
   const t = texts(settingsStrings);
-  const sure = !on || await confirmAction({ title: t.manualTitle, body: <p>{t.manualBody}</p>, confirm: t.manualConfirm });
+  const sure = !on || was || await confirmAction({ title: t.manualTitle, body: <p>{t.manualBody}</p>, confirm: t.manualConfirm });
   // Saving even after a refusal draws the switch again in its true position.
   getStore().updateSettings(sure ? { manualMode: on } : {});
 }
@@ -56,7 +56,7 @@ export function SettingsScreen() {
     <div class="content">
       <Section title={t.groupCalculation}>
         <div class="rows">
-          <Row title={texts(minhagStrings).title} value={minhagName(settings.minhag)} onClick={() => setOpen('minhag')} />
+          <Row title={texts(minhagStrings).title} value={settings.minhagPending ? texts(minhagStrings).notChosen : minhagName(settings.minhag)} onClick={() => setOpen('minhag')} />
           <Row title={texts(locationStrings).pageTitle} value={settings.location.name} onClick={() => setOpen('location')} />
           <div class="setting-inline">
             <span>{t.calendarType}</span>
@@ -66,7 +66,10 @@ export function SettingsScreen() {
             />
           </div>
           <Row title={t.holidays} value={holidays} onClick={() => setOpen('holidays')} />
-          <Toggle label={t.manual} hint={t.manualHint} checked={settings.manualMode} onChange={(on) => void setManualMode(on)} />
+          <Toggle label={t.manual} hint={t.manualHint} checked={settings.manualMode} onChange={(on) => {
+              if (settings.minhagPending && !on) setOpen('minhag');
+              void setManualMode(on || settings.minhagPending, settings.manualMode);
+            }} />
         </div>
       </Section>
       <Section title={t.groupUse}>

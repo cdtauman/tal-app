@@ -1,7 +1,7 @@
 /** Reading an earlier history from a table file or from typed lines. Nothing is added before it is shown. */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GeoLocation } from '../../../engine/src/index.ts';
-import { BLOCKING, computeHistory, historyProblems, sortCycles } from '../../core/history.ts';
+import { BLOCKING, computeHistory, recordProblems, sortCycles } from '../../core/history.ts';
 import { useStore } from '../../core/store.ts';
 import { fill, plural, texts } from '../../i18n/index.ts';
 import { calendarStrings } from '../../i18n/strings/calendar.ts';
@@ -28,7 +28,7 @@ export function ImportPage({ onBack }: { onBack: () => void }) {
     const known = new Set(data.cycles.map((c) => c.date));
     const fresh = cycles.filter((c) => !known.has(c.date));
     const merged = sortCycles([...data.cycles, ...fresh]);
-    const found = historyProblems(merged, settings.rules);
+    const found = recordProblems(merged, settings);
     const blocking = found.filter((p) => BLOCKING.includes(p.type));
     // An early hefsek that was shown here and accepted is recorded as accepted.
     const early = new Set(found.filter((p) => p.type === 'hefsekEarly').map((p) => p.cycleId));

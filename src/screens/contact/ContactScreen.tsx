@@ -12,7 +12,7 @@ import { MessagePage, roleName, type MessageKind } from './MessagePage.tsx';
 type Opened = MessageKind | 'partner' | 'print' | 'table' | 'phoneCalendar' | 'import' | Contact;
 
 function Open({ what, onBack }: { what: Opened; onBack: () => void }) {
-  if (typeof what === 'object') return <MessagePage kind="personal" contact={what} onBack={onBack} />;
+  if (typeof what === 'object') return <MessagePage kind="rabbi" contact={what} onBack={onBack} />;
   switch (what) {
     case 'partner': return <PartnerPage onBack={onBack} />;
     case 'print': return <PrintPage onBack={onBack} />;
@@ -37,8 +37,7 @@ export function ContactScreen() {
       <p class="hint">{t.intro}</p>
       <Section title={t.write}>
         <div class="rows">
-          <Row icon="mail" title={t.askRabbi} onClick={() => setOpened('rabbi')} />
-          <Row icon="mail" title={t.personal} value={t.personalHint} onClick={() => setOpened('personal')} />
+          <Row icon="mail" title={t.askRabbi} value={t.askRabbiHint} onClick={() => setOpened('rabbi')} />
           <Row icon="share" title={t.partner} value={t.partnerHint} onClick={() => setOpened('partner')} />
           <Row icon="info" title={t.support} value={t.supportHint} onClick={() => setOpened('support')} />
         </div>

@@ -8,6 +8,7 @@ import { computeHistory } from '../src/core/history.ts';
 import { DEFAULT_LOCATION, emptyData, type AppData, type StoredCycle } from '../src/core/model.ts';
 import { Store } from '../src/core/store.ts';
 import { planReminders, type PlannedReminder } from '../src/logic/reminders.ts';
+import { eveOf } from '../src/logic/restDays.ts';
 import { startReminders } from '../src/logic/reminderSync.ts';
 import { MemoryPlatform } from './memoryPlatform.ts';
 
@@ -54,7 +55,8 @@ test('hefsek: on the first possible day, two hours before sunset, and daily for 
   const daily = plan(dataWith([cycle('2026-08-05', '10:00')], (d) => {
     Object.assign(d.settings.reminders, { hefsek: true, hefsekUntilRecorded: true });
   }), now);
-  assert.deepEqual(when(daily).map((x) => x.slice(0, 10)), [9, 10, 11, 12, 13, 14, 15].map((n) => `2026-08-${String(n).padStart(2, '0')}`));
+  // 15.8 is Shabbat, so its reminder comes on Friday as well.
+  assert.deepEqual(when(daily).map((x) => x.slice(0, 10)), [9, 10, 11, 12, 13, 14, 14].map((n) => `2026-08-${String(n).padStart(2, '0')}`));
   const recorded = plan(dataWith([cycle('2026-08-05', '10:00', '2026-08-11')], (d) => {
     Object.assign(d.settings.reminders, { hefsek: true, hefsekUntilRecorded: true });
   }), now);
@@ -66,30 +68,79 @@ test('a custom that allows day 4 moves the hefsek reminder', () => {
     x.settings.reminders.hefsek = true;
     x.settings.rules = structuredClone(minhagById('bukharian').settings);
   });
-  assert.match(when(plan(d, at('2026-08-05', '12:00')))[0]!, /^2026-08-08/);
+  // Day 4 is Shabbat, 8.8.
+  const [first] = plan(d, at('2026-08-05', '12:00'));
+  assert.equal(when([first!])[0], '2026-08-07 12:00');
+  assert.match(first!.body, /^Saturday, /);
 });
 
 test('checks run on the seven days after the hefsek day, and skip what was marked', () => {
   const cycles = [cycle('2026-08-05', '10:00', '2026-08-11')];
   const now = at('2026-08-11', '20:00');
   const morning = plan(dataWith(cycles, (d) => { d.settings.reminders.checks = true; }), now);
-  assert.deepEqual(when(morning), [12, 13, 14, 15, 16, 17, 18].map((n) => `2026-08-${n} 08:00`));
+  assert.deepEqual(when(morning), 
+    ['12 08:00', '13 08:00', '14 08:00', '14 12:00', '16 08:00', '17 08:00', '18 08:00'].map((x) => `2026-08-${x}`));
   assert.equal(morning[2]!.title, 'Check, clean day 3 of 7');
   const both = plan(dataWith(cycles, (d) => {
     Object.assign(d.settings.reminders, { checks: true, checksAfternoon: true });
     d.checks = [{ id: 'a', date: '2026-08-12', time: 'morning' }];
   }), now);
-  assert.equal(both.length, 13);
+  // The two checks of Shabbat are one reminder on Friday.
+  assert.equal(both.length, 12);
   assert.match(when(both)[0]!, /^2026-08-12 17:2\d$/);
 });
 
 test('immersion on the evening the engine returns, also when it is put off', () => {
   const on = (d: AppData): void => { d.settings.reminders.immersion = true; };
   const usual = plan(dataWith([cycle('2026-08-05', '10:00', '2026-08-11')], on), at('2026-08-12', '10:00'));
-  assert.deepEqual(when(usual), ['2026-08-18 20:00']);
+  assert.deepEqual(when(usual), ['2026-08-18 12:00']);
   // Yom Kippur 5787 begins on the evening of 20 September 2026, seven days after this hefsek.
   const fast = plan(dataWith([cycle('2026-09-08', '10:00', '2026-09-13')], on), at('2026-09-14', '10:00'));
-  assert.deepEqual(when(fast), ['2026-09-21 20:00']);
+  // The immersion is on the evening after the fast, and midday of the fast itself is a day of rest.
+  assert.deepEqual(when(fast), ['2026-09-20 12:00']);
+  assert.match(fast[0]!.body, /^Monday evening, /);
+});
+
+test('immersion on Friday, on the eve of a festival, and after them', () => {
+  const planned = (sighting: string, hefsek: string, time?: string): PlannedReminder[] =>
+    plan(dataWith([cycle(sighting, '10:00', hefsek)], (d) => {
+      d.settings.reminders.immersion = true;
+      if (time) d.settings.reminders.times.immersion = { mode: 'clock', time };
+    }), at(hefsek, '23:00'));
+  // Friday evening, 21.8, with the hour of version 0.2 that an existing phone keeps.
+  const friday = planned('2026-08-05', '2026-08-14', '20:00');
+  assert.deepEqual(when(friday), ['2026-08-21 12:00']);
+  assert.match(friday[0]!.body, /^This evening, /);
+  // The evening after Shabbat, 22.8: on Friday, and the day is named.
+  const saturday = planned('2026-08-05', '2026-08-15');
+  assert.deepEqual(when(saturday), ['2026-08-21 12:00']);
+  assert.match(saturday[0]!.body, /^Saturday evening, /);
+  // Rosh Hashana 5787 is Shabbat and Sunday, 12 and 13.9: from both of them back to Friday.
+  for (const hefsek of ['2026-09-04', '2026-09-05', '2026-09-06']) assert.deepEqual(when(planned('2026-08-28', hefsek, '20:00')), ['2026-09-11 12:00']);
+  // In winter 20:00 is well after Shabbat, so nothing moves.
+  assert.deepEqual(when(planned('2026-12-06', '2026-12-12', '20:00')), ['2026-12-19 20:00']);
+});
+
+test('nothing at all comes on Shabbat or a festival, and nothing is lost', () => {
+  const d = dataWith([cycle('2026-09-02', '10:00', '2026-09-07')], EVERYTHING);
+  const list = plan(d, at('2026-09-07', '20:00'));
+  for (const r of list) assert.equal(eveOf(r.at, BEIT_SHEMESH, 'israel'), null, `${when([r])[0]} ${r.title}`);
+  for (let n = 1; n <= 7; n++) assert.ok(list.some((r) => r.title === `Check, clean day ${n} of 7`), `clean day ${n}`);
+});
+
+test('a hefsek recorded on Friday: the checks of Shabbat are announced later that day, still before Shabbat', () => {
+  const d = dataWith([cycle('2026-08-05', '10:00', '2026-08-14')], (x) => { x.settings.reminders.checks = true; });
+  const [first] = plan(d, at('2026-08-14', '16:00'));
+  assert.match(when([first!])[0]!, /^2026-08-14 18:\d\d$/);
+  assert.match(first!.title, /clean day 1/);
+});
+
+test('before a custom is chosen there is no reminder that depends on one', () => {
+  const pending = (d: AppData): void => {
+    EVERYTHING(d);
+    Object.assign(d.settings, { minhagPending: true, manualMode: true });
+  };
+  assert.deepEqual(plan(dataWith([cycle('2026-08-05', '10:00')], pending), at('2026-08-05', '12:00')), []);
 });
 
 test('onot: at 11:00 on the day one begins at sunset, at 20:00 on the evening before one begins at sunrise', () => {
@@ -126,7 +177,7 @@ test('custom onot count as onot; manual mode has neither onot nor ovulation, and
   };
   const auto = plan(dataWith(cycles, add), now);
   assert.deepEqual(when(auto.filter((r) => r.title === 'Mine')), ['2026-09-19 20:00']);
-  assert.deepEqual(when(auto.filter((r) => r.title === 'Custom onah')), ['2026-09-21 11:00']);
+  assert.deepEqual(when(auto.filter((r) => r.title === 'Custom onah')), ['2026-09-20 12:00'], 'moved from the day of the fast');
   assert.ok(auto.some((r) => r.kind === 'ovulation'));
   const manual = plan(dataWith(cycles, (d) => {
     add(d);
@@ -176,7 +227,8 @@ test('a time after the deadline is moved to an hour before it', () => {
   });
   for (const [i, r] of plan(d, at('2026-08-19', '10:00')).entries()) {
     const start = computeHistory(d.cycles, d.settings.rules, false).result.expected.map((o) => o.from.instant);
-    assert.ok(start.includes(r.at + 3_600_000), `reminder ${i}`);
+    // Or at midday before Shabbat or a festival, when that hour falls on one.
+    assert.ok(start.includes(r.at + 3_600_000) || when([r])[0]!.endsWith(' 12:00'), `reminder ${i}`);
   }
 });
 
@@ -185,7 +237,7 @@ test('onot follow the clock of the last sighting, daily reminders the clock of t
     Object.assign(x.settings.reminders, { onot: true, immersion: true });
   });
   const list = plan(d, at('2026-08-12', '10:00'));
-  assert.equal(when(list.filter((r) => r.kind === 'immersion'))[0], '2026-08-18 20:00');
+  assert.equal(when(list.filter((r) => r.kind === 'immersion'))[0], '2026-08-18 12:00');
   for (const r of list.filter((x) => x.kind === 'onah')) {
     assert.match(when([r], NEW_YORK.tz)[0]!, / (20|11):00$/);
     assert.match(r.body, /\(New York\)/);

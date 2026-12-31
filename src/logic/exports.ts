@@ -3,16 +3,19 @@
  * handing it to another app is done by the screens.
  */
 import {
-  dayFromIso, isoFromDay, onahDay, onahPart, POLICY, type EngineResult, type ExpectedOnah, type GeoLocation,
+  dayFromIso, isoFromDay, NoSunTimesError, onahDay, onahPart, POLICY, type EngineResult, type ExpectedOnah, type GeoLocation,
 } from '../../engine/src/index.ts';
-import { newId, type AppData, type DiscreetTerm, type Lang, type StoredCycle } from '../core/model.ts';
-import { civilDateShort, civilDateText, hebrewOfDay, momentLong, weekdayText } from '../i18n/dates.ts';
+import { newId, type AppData, type Lang, type PartOfDay, type StoredCycle } from '../core/model.ts';
+import { civilDateShort, civilDateText, dayBrief, hebrewOfDay, momentBrief, momentLong, timeText, weekdayText } from '../i18n/dates.ts';
 import { fill, languageInfo, texts } from '../i18n/index.ts';
+import { calendarStrings } from '../i18n/strings/calendar.ts';
 import { common } from '../i18n/strings/common.ts';
 import { exportStrings } from '../i18n/strings/exports.ts';
+import { minhagStrings } from '../i18n/strings/minhag.ts';
 import { policyText } from '../i18n/strings/policy.ts';
 import { minhagName, SETTING_KEYS, settingName, settingValue } from '../screens/settings/minhagText.ts';
-import { explainOnah, kindName, partName, patternText } from './explain.ts';
+import { startOfPart } from './calendar.ts';
+import { cycleTime, explainOnah, kindName, partName, patternText } from './explain.ts';
 import { defaultWord } from './reminders.ts';
 
 /** Civil days, both included. */
@@ -55,7 +58,7 @@ function rows(data: Data, result: EngineResult, range: DayRange, notes: boolean,
       date: civilDateShort(civil, lang),
       weekday: weekdayText(civil, lang),
       hebrew: hebrewOfDay(onahDay(c.onah), lang),
-      time: stored.time,
+      time: cycleTime(stored, lang),
       part: partName(onahPart(c.onah), lang),
       place: stored.location.name,
       interval: c.intervalDays === undefined ? '' : String(c.intervalDays),
@@ -65,7 +68,16 @@ function rows(data: Data, result: EngineResult, range: DayRange, notes: boolean,
   }).reverse();
 }
 
-const span = (o: ExpectedOnah, lang: Lang): string => `${momentLong(o.from, lang)} – ${momentLong(o.to, lang)}`;
+/** From when to when. The date is written once when both ends are on the same day. */
+function span({ from, to }: ExpectedOnah, lang: Lang, brief = false): string {
+  const t = texts(calendarStrings, lang);
+  if (from.day === to.day) {
+    const date = brief ? dayBrief(from.day, lang) : `${weekdayText(from.day, lang)} ${civilDateShort(from.day, lang)}`;
+    return fill(t.spanDay, { date, from: timeText(from), to: timeText(to) });
+  }
+  const moment = brief ? momentBrief : momentLong;
+  return fill(t.spanDays, { from: moment(from, lang), to: moment(to, lang) });
+}
 const onahName = (o: ExpectedOnah, lang: Lang): string => (o.orZarua ? texts(common, lang).orZarua : kindName(o.kind, lang));
 
 // --- One structure for a page, written either as text or as a printable page ----------------------------------
@@ -123,7 +135,7 @@ export interface SummaryOptions extends HistoryOptions {
 function summaryDoc(data: Data, result: EngineResult, today: number, o: SummaryOptions, lang: Lang): Doc {
   const t = texts(exportStrings, lang);
   const c = texts(common, lang);
-  const { minhag, rules } = data.settings;
+  const { minhag, rules, minhagPending } = data.settings;
   const list = rows(data, result, o.range, o.notes, lang);
   const coming = result.expected.filter((x) => x.to.day >= today);
   const policies = [...new Set(coming.flatMap((x) => x.policies))].filter((k) => POLICY[k].confidence !== 'confirmed');
@@ -133,7 +145,7 @@ function summaryDoc(data: Data, result: EngineResult, today: number, o: SummaryO
       title: t.customTitle,
       blocks: [{
         type: 'facts',
-        facts: [[t.customName, minhagName(minhag, lang)], ...SETTING_KEYS.map((k): [string, string] => [settingName(k, lang), settingValue(k, rules[k], lang)])],
+        facts: minhagPending ? [[t.customName, texts(minhagStrings, lang).notChosen]] : [[t.customName, minhagName(minhag, lang)], ...SETTING_KEYS.map((k): [string, string] => [settingName(k, lang), settingValue(k, rules[k], lang)])],
       }],
     },
     { title: t.sightingsTitle, blocks: [list.length ? sightingsTable(list, o.notes, lang) : { type: 'text', text: t.none }] },
@@ -226,7 +238,8 @@ export const summary = (data: Data, result: EngineResult, today: number, o: Summ
 
 // --- Table file -------------------------------------------------------------------------------------------------
 
-export const CSV_COLUMNS = ['date', 'time', 'hefsek', 'birth', 'place', 'latitude', 'longitude', 'timezone', 'note'] as const;
+export const CSV_COLUMNS = ['date', 'time', 'hefsek', 'birth', 'place', 'latitude', 'longitude', 'timezone', 'note', 'part'] as const;
+const PARTS: readonly PartOfDay[] = ['beforeSunrise', 'day', 'afterSunset'];
 
 /** A cell that a spreadsheet would run as a formula is kept as text. */
 function cell(value: string): string {
@@ -237,8 +250,8 @@ function cell(value: string): string {
 /** Oldest first, with a byte-order mark so that spreadsheets read Hebrew correctly. The app can read this file back. */
 export function historyCsv(data: Data, o: HistoryOptions): string {
   const lines = data.cycles.filter((c) => inRange(c.date, o.range)).map((c) => [
-    c.date, c.time, c.hefsek?.date ?? '', c.birth ? '1' : '', c.location.name, String(c.location.lat), String(c.location.lon), c.location.tz,
-    o.notes ? c.note ?? '' : '',
+    c.date, c.partOnly ? '' : c.time, c.hefsek?.date ?? '', c.birth ? '1' : '', c.location.name, String(c.location.lat), String(c.location.lon), c.location.tz,
+    o.notes ? c.note ?? '' : '', c.partOnly ?? '',
   ].map(cell).join(','));
   return `\uFEFF${[CSV_COLUMNS.join(','), ...lines].join('\r\n')}\r\n`;
 }
@@ -312,7 +325,8 @@ const ALIASES: Record<string, (typeof CSV_COLUMNS)[number]> = { 'תאריך': 'd
 
 /**
  * Accepts the app's own table file, another table with a heading row (date, time, hefsek …), or typed lines of
- * "date time [hefsek date]". Nothing is guessed: a line without a time is reported, because the time sets the onah.
+ * "date time [hefsek date]". Nothing is guessed: a line without a time is reported, because the time sets the onah. Only the
+ * app's own file can say which part of the day it was when the hour is not known.
  */
 export function readHistory(input: string, location: GeoLocation): ImportResult {
   const text = input.replace(/^\uFEFF/, '');
@@ -329,12 +343,11 @@ export function readHistory(input: string, location: GeoLocation): ImportResult 
   for (const { line, cells } of headed ? lines.slice(1) : lines) {
     const get = (name: (typeof CSV_COLUMNS)[number]): string => cells[column(name)]?.trim() ?? '';
     const date = readDate(get('date'));
-    const time = readTime(get('time'));
+    const partOnly = get('time') === '' ? PARTS.find((p) => p === get('part')) : undefined;
     const hefsekText = get('hefsek');
     const hefsek = hefsekText ? readDate(hefsekText) : null;
     const report = (type: ImportProblem['type']): void => void problems.push({ line, type, text: cells.join(' ') });
     if (!date) { report('date'); continue; }
-    if (!time) { report('time'); continue; }
     if (hefsekText && !hefsek) { report('hefsek'); continue; }
     let place = location;
     if (get('timezone') || get('latitude') || get('longitude')) {
@@ -349,9 +362,16 @@ export function readHistory(input: string, location: GeoLocation): ImportResult 
       if (!known || !get('timezone')) { report('place'); continue; }
       place = { name: get('place'), lat, lon, tz: get('timezone') };
     }
+    let time: string | null = null;
+    try {
+      time = partOnly ? startOfPart(partOnly, dayFromIso(date), place) : readTime(get('time'));
+    } catch (e) {
+      if (!(e instanceof NoSunTimesError)) throw e;
+    }
+    if (!time) { report('time'); continue; }
     const note = get('note').replace(/^'(?=[=+\-@])/, '');
     cycles.push({
-      id: newId(), date, time, location: place, decisions: [], ...(YES.has(get('birth').toLowerCase()) ? { birth: true } : {}),
+      id: newId(), date, time, ...(partOnly ? { partOnly } : {}), location: place, decisions: [], ...(YES.has(get('birth').toLowerCase()) ? { birth: true } : {}),
       ...(note ? { note } : {}), ...(hefsek ? { hefsek: { id: newId(), date: hefsek } } : {}),
     });
   }
@@ -368,10 +388,19 @@ export interface ShareChoice {
   discreet: boolean;
 }
 
-function word(term: DiscreetTerm, data: Data, discreet: boolean, lang: Lang): string {
+/**
+ * A file in the phone's calendar may be seen by anyone, so its words say nothing. A partner has to understand the message,
+ * so its words are neutral ones that both of them know. Words that she wrote herself come before either.
+ */
+type Reader = 'calendar' | 'partner';
+
+function word(term: 'hefsek' | 'immersion' | 'onah', data: Data, discreet: boolean, reader: Reader, lang: Lang): string {
   const c = texts(common, lang);
+  const t = texts(exportStrings, lang);
+  const neutral = { hefsek: t.partnerWordHefsek, immersion: t.partnerWordImmersion, onah: t.partnerWordOnah };
+  if (discreet && reader === 'partner') return data.settings.reminders.discreetWords[term]?.trim() || neutral[term];
   if (discreet) return data.settings.reminders.discreetWords[term]?.trim() || defaultWord(term, lang);
-  return { hefsek: c.hefsek, immersion: c.immersion, onah: `${c.nightOnah} / ${c.dayOnah}`, check: c.clean, cleanDay: c.clean, ovulation: c.ovulation, health: '', preparation: '' }[term];
+  return { hefsek: c.hefsek, immersion: c.immersion, onah: `${c.nightOnah} / ${c.dayOnah}` }[term];
 }
 
 interface Entry {
@@ -383,13 +412,13 @@ interface Entry {
   to?: number;
 }
 
-function entries(data: Data, result: EngineResult, today: number, o: ShareChoice, lang: Lang): Entry[] {
+function entries(data: Data, result: EngineResult, today: number, o: ShareChoice, reader: Reader, lang: Lang): Entry[] {
   const out: Entry[] = [];
-  if (o.hefsek && result.next.action === 'hefsek') {
-    out.push({ key: 'hefsek', title: word('hefsek', data, o.discreet, lang), day: result.next.earliestDay });
+  if (o.hefsek && result.next.action === 'hefsek' && !data.settings.minhagPending) {
+    out.push({ key: 'hefsek', title: word('hefsek', data, o.discreet, reader, lang), day: result.next.earliestDay });
   }
   if (o.immersion && result.immersion && result.immersion.eveningDay >= today) {
-    out.push({ key: 'immersion', title: word('immersion', data, o.discreet, lang), day: result.immersion.eveningDay });
+    out.push({ key: 'immersion', title: word('immersion', data, o.discreet, reader, lang), day: result.immersion.eveningDay });
   }
   if (o.onot) {
     const seen = new Set<string>();
@@ -398,7 +427,7 @@ function entries(data: Data, result: EngineResult, today: number, o: ShareChoice
       // Two causes for the same onah are one entry in a calendar.
       if (x.to.day < today || seen.has(key)) continue;
       seen.add(key);
-      out.push({ key, title: o.discreet ? word('onah', data, true, lang) : onahName(x, lang), from: x.from.instant, to: x.to.instant });
+      out.push({ key, title: o.discreet ? word('onah', data, true, reader, lang) : onahName(x, lang), from: x.from.instant, to: x.to.instant });
     }
   }
   return out;
@@ -424,7 +453,7 @@ function fold(line: string): string {
 
 export function calendarFile(data: Data, result: EngineResult, today: number, o: ShareChoice, now: number = Date.now(), lang: Lang = data.settings.language): string {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tal//Calendar//HE', 'CALSCALE:GREGORIAN'];
-  for (const e of entries(data, result, today, o, lang)) {
+  for (const e of entries(data, result, today, o, 'calendar', lang)) {
     lines.push('BEGIN:VEVENT', `UID:${e.key}-${e.day ?? e.from}@tal.invalid`, `DTSTAMP:${icsTime(now)}`);
     if (e.day !== undefined) lines.push(`DTSTART;VALUE=DATE:${icsDate(e.day)}`, `DTEND;VALUE=DATE:${icsDate(e.day + 1)}`);
     else lines.push(`DTSTART:${icsTime(e.from!)}`, `DTEND:${icsTime(e.to!)}`);
@@ -434,13 +463,15 @@ export function calendarFile(data: Data, result: EngineResult, today: number, o:
   return `${lines.map(fold).join('\r\n')}\r\n`;
 }
 
-/** Only what was chosen, one line each. */
-export function partnerMessage(data: Data, result: EngineResult, today: number, o: ShareChoice, lang: Lang = data.settings.language): string {
+/** Only what was chosen, one line each, in the words of the partner's message or of the calendar file. */
+export function partnerMessage(
+  data: Data, result: EngineResult, today: number, o: ShareChoice, reader: Reader = 'partner', lang: Lang = data.settings.language,
+): string {
   const t = texts(exportStrings, lang);
-  return entries(data, result, today, o, lang).map((e) => {
+  return entries(data, result, today, o, reader, lang).map((e) => {
     if (e.key === 'hefsek') return fill(t.partnerHefsek, { word: e.title, date: civilDateText(e.day!, lang) });
     if (e.key === 'immersion') return fill(t.partnerImmersion, { word: e.title, date: civilDateText(e.day!, lang) });
     const onah = result.expected.find((x) => x.from.instant === e.from)!;
-    return fill(t.partnerOnah, { word: e.title, span: span(onah, lang) });
+    return fill(t.partnerOnah, { word: e.title, span: span(onah, lang, true) });
   }).join('\n');
 }

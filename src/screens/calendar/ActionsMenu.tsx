@@ -5,7 +5,7 @@ import { undoText } from '../../logic/undoText.ts';
 import { Button, confirmAction, Row, Sheet, toast } from '../../ui/kit.tsx';
 import { goTo } from '../../ui/nav.ts';
 
-export type MenuTarget = 'goTo' | 'note' | 'custom' | 'undo' | 'send' | 'print';
+export type MenuTarget = 'goTo' | 'note' | 'custom' | 'undo' | 'send' | 'print' | 'minhag';
 
 export function ActionsMenu({ onChoose, onClose, onEarly }: {
   onChoose: (target: MenuTarget) => void; onClose: () => void;
@@ -14,9 +14,11 @@ export function ActionsMenu({ onChoose, onClose, onEarly }: {
 }) {
   const store = useStore();
   const t = texts(calendarStrings);
-  const { manualMode, calendar } = store.settings;
+  const { manualMode, minhagPending, calendar } = store.settings;
   const last = store.undoSteps[store.undoSteps.length - 1];
   const manual = async (): Promise<void> => {
+    // There is nothing to calculate by until a custom is chosen.
+    if (minhagPending) return onChoose('minhag');
     onClose();
     if (!manualMode && !(await confirmAction({ title: t.manualTitle, body: <p>{t.manualBody}</p>, confirm: t.manualConfirm }))) return;
     store.updateSettings({ manualMode: !manualMode });
@@ -38,7 +40,7 @@ export function ActionsMenu({ onChoose, onClose, onEarly }: {
         />
         <Row icon="mail" title={t.menuSend} onClick={() => onChoose('send')} />
         <Row icon="print" title={t.menuPrint} onClick={() => onChoose('print')} />
-        <Row icon="settings" title={manualMode ? t.menuManualOff : t.menuManualOn} onClick={() => void manual()} />
+        <Row icon="settings" title={minhagPending ? t.chooseMinhag : manualMode ? t.menuManualOff : t.menuManualOn} onClick={() => void manual()} />
       </div>
     </Sheet>
   );

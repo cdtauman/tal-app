@@ -7,14 +7,15 @@ import { fill, texts } from '../../i18n/index.ts';
 import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { activeLocation, bandsOnDay, cleanDayNumber, customOnahTimes, dayInfo, todayHere, type Band } from '../../logic/calendar.ts';
-import { partName } from '../../logic/explain.ts';
+import { cycleTime, partName } from '../../logic/explain.ts';
 import { CustomOnahCard, OnahCard } from '../../ui/OnahCard.tsx';
-import { Button, Checkbox, IconButton, Row, Sheet } from '../../ui/kit.tsx';
+import { Button, Checkbox, IconButton, More, Row, Sheet } from '../../ui/kit.tsx';
 import { observationName } from '../vestot/ObservationEditor.tsx';
 import { deleteCustomOnah, deleteHefsek, deleteSighting, recordHefsek, shownDate } from './actions.tsx';
 import type { Opened } from './CalendarScreen.tsx';
 import { holidayText, wordText } from './MonthGrid.tsx';
 import { SunLine } from './SightingForm.tsx';
+import { TooEarlyChoices } from './TooEarly.tsx';
 
 function SightingRecord({ cycle, open }: { cycle: StoredCycle; open: (o: Opened) => void }) {
   const t = texts(calendarStrings);
@@ -25,7 +26,7 @@ function SightingRecord({ cycle, open }: { cycle: StoredCycle; open: (o: Opened)
     <article class="record">
       <div class="row-text">
         <strong>{c.sighting}</strong>
-        <span>{fill(t.startedAt, { time: cycle.time, place: cycle.location.name })}</span>
+        <span>{cycle.partOnly ? `${cycleTime(cycle)}, ${cycle.location.name}` : fill(t.startedAt, { time: cycle.time, place: cycle.location.name })}</span>
         <span class="row-value">{fill(t.onahIs, { part: partName(onahPart(onah)), date: hebrewOfDay(day) })}</span>
         {cycle.birth && <span class="row-value">{c.birth}</span>}
         {cycle.note && <p class="record-note">{cycle.note}</p>}
@@ -72,7 +73,7 @@ export function DaySheet({ day, bands, early, onEarly, open, onClose }: {
   const t = texts(calendarStrings);
   const c = texts(common);
   const date = isoFromDay(day);
-  const info = dayInfo(day, data, result);
+  const info = dayInfo(day, data, result, store.pastImmersions);
   const clean = cleanDayNumber(day, result);
   const sightings = data.cycles.filter((x) => x.date === date);
   const withHefsek = data.cycles.find((x) => x.hefsek?.date === date);
@@ -86,7 +87,8 @@ export function DaySheet({ day, bands, early, onEarly, open, onClose }: {
   let main: preact.ComponentChildren = null;
   if (store.calculation.error) main = null;
   else if (next.action === 'hefsek') {
-    const check = checkHefsek(result, day);
+    const checked = checkHefsek(result, day);
+    const check = checked === 'needsOverride' && data.settings.minhagPending ? 'ok' : checked;
     main = check === 'ok' || (check === 'needsOverride' && early)
       ? (
         <Button kind="primary" icon="plus" onClick={() => void recordHefsek(day, early).then((ok) => ok && onClose())}>
@@ -95,13 +97,27 @@ export function DaySheet({ day, bands, early, onEarly, open, onClose }: {
       )
       : (
         <div>
-          <p class="hint">{fill(t.tooEarlyHefsek, { date: shownDate(early ? next.earliestWithOverride : next.earliestDay) })}</p>
+          <p class="hint">{fill(t.tooEarlyHefsek, { date: shownDate(early || data.settings.minhagPending ? next.earliestWithOverride : next.earliestDay) })}</p>
           {check === 'needsOverride' && <button type="button" class="link" onClick={onEarly}>{t.earlyLink}</button>}
         </div>
       );
-  } else if (next.afterSunsetOf === null || day >= next.afterSunsetOf) {
-    main = <Button kind="primary" icon="plus" onClick={() => open({ type: 'newSighting', day })}>{t.recordSighting}</Button>;
-  } else main = <p class="hint">{fill(t.tooEarlySighting, { date: shownDate(next.afterSunsetOf) })}</p>;
+  } else {
+    const after = next.afterSunsetOf;
+    const last = data.cycles[data.cycles.length - 1];
+    // Said here, before a form is filled in for nothing, together with what can be done instead.
+    const tooEarly = after !== null && day <= after;
+    main = (
+      <>
+        {(after === null || day >= after) && (
+          <Button kind={clean === null && !tooEarly ? 'primary' : 'quiet'} icon="plus" onClick={() => open({ type: 'newSighting', day })}>{t.recordSighting}</Button>
+        )}
+        {tooEarly && <p class="hint">{fill(t.tooEarlySighting, { date: shownDate(after) })}</p>}
+        {tooEarly && last?.hefsek && date >= last.hefsek.date && (
+          <More title={t.sawSighting}><TooEarlyChoices cycle={last} day={day} open={open} /></More>
+        )}
+      </>
+    );
+  }
 
   // On the night of the immersion, and on a night it was moved from: why it was moved.
   const { immersion } = result;
@@ -119,6 +135,8 @@ export function DaySheet({ day, bands, early, onEarly, open, onClose }: {
         ))}
         {clean !== null && <p>{fill(t.cleanDay, { n: clean })}</p>}
       </div>
+      {/* On a clean day the checks are what she came for. */}
+      {clean !== null && <Checks day={day} />}
       {main}
       {sightings.map((x) => <SightingRecord key={x.id} cycle={x} open={open} />)}
       {withHefsek && (
@@ -128,7 +146,6 @@ export function DaySheet({ day, bands, early, onEarly, open, onClose }: {
           <IconButton icon="trash" label={`${c.delete}: ${c.hefsek}`} onClick={() => void deleteHefsek(withHefsek)} />
         </article>
       )}
-      {clean !== null && <Checks day={day} />}
       {onot.length > 0 && (
         <div class="rows">
           {onot.map((b) => {

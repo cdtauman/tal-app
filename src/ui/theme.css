@@ -106,6 +106,8 @@ a { color: var(--deep); }
 
 /* Frame ------------------------------------------------------------------------------------------ */
 .shell { min-height: 100dvh; padding-bottom: var(--nav-h); }
+/* What scrolls never shows behind the clock and icons of the phone. */
+.shell::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--bar); z-index: 6; }
 .topbar {
   display: flex; align-items: center; gap: 0.25rem; padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
   background: var(--bar); color: var(--on-bar);
@@ -212,6 +214,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--deep); width: 
 .notice .icon { color: var(--deep); margin-top: 0.1rem; }
 .notice-warning { background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
 .notice-warning .icon { color: var(--danger); }
+.notice .button-row { margin-top: 0.6rem; }
+.notice .button .icon { color: inherit; margin: 0; }
 
 /* A kind of onah: colour and letter together, never colour alone. */
 .mark {

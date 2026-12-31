@@ -28,7 +28,9 @@ export function doneToast(text: string): void {
 export async function recordHefsek(day: number, earlyAllowed: boolean): Promise<boolean> {
   const store = getStore();
   const t = texts(calendarStrings);
-  const check = checkHefsek(store.result, day);
+  const checked = checkHefsek(store.result, day);
+  // The customary day is not known before a custom is chosen.
+  const check = checked === 'needsOverride' && store.settings.minhagPending ? 'ok' : checked;
   const next = store.result.next;
   if (next.action !== 'hefsek') return false;
   if (check === 'tooEarly' || (check === 'needsOverride' && !earlyAllowed)) {

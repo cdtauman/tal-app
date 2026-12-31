@@ -84,7 +84,7 @@ export function PhoneCalendarPage({ onBack }: { onBack: () => void }) {
   const [choice, setChoice] = useState<ShareChoice>(NOTHING);
   const [tried, setTried] = useState(false);
   const today = todayHere(store.data);
-  const text = partnerMessage(store.data, store.result, today, choice);
+  const text = partnerMessage(store.data, store.result, today, choice, 'calendar');
   const save = (): void => {
     setTried(true);
     if (text) void shareText('tal.ics', 'text/calendar', calendarFile(store.data, store.result, today, choice));
@@ -115,7 +115,7 @@ export function PartnerPage({ onBack }: { onBack: () => void }) {
   const [reviewing, setReviewing] = useState(false);
   const saved = partners.find((p) => p.id === chosen);
   const to = saved?.email ?? address.trim();
-  const bad = !looksLikeEmail(to);
+  const bad = to !== '' && !looksLikeEmail(to);
   const text = partnerMessage(store.data, store.result, todayHere(store.data), choice);
   const proceed = (): void => {
     setTried(true);
@@ -125,7 +125,7 @@ export function PartnerPage({ onBack }: { onBack: () => void }) {
   if (reviewing) {
     return (
       <ReviewPage
-        message={{ to, subject: t.partnerSubject, body: text, range: null, ...(saved ? { toName: saved.name } : {}) }}
+        message={{ to: to || null, subject: t.partnerSubject, body: text, range: null, ...(saved ? { toName: saved.name } : {}) }}
         onBack={() => setReviewing(false)} onDone={onBack}
       />
     );
@@ -143,7 +143,7 @@ export function PartnerPage({ onBack }: { onBack: () => void }) {
       )}
       {!saved && (
         <Field
-          label={t.to} type="email" dir="ltr" autocomplete="off" value={address} onInput={(e) => setAddress(e.currentTarget.value)}
+          label={t.to} hint={t.toOptional} type="email" dir="ltr" autocomplete="off" value={address} onInput={(e) => setAddress(e.currentTarget.value)}
           {...(tried && bad ? { error: addressError(address) } : {})}
         />
       )}

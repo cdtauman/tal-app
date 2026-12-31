@@ -159,7 +159,8 @@ function Results({ range, stored }: { range: StatsRange; stored: readonly Stored
         <Card series="niddah" summary={s.niddah} scale={scale} />
         <Card series="length" summary={s.length} scale={scale} />
       </div>
-      <p class="hint">{t.stripHint}</p>
+      {/* With one cycle there is no range and no average to explain. */}
+      {s.cycles.length > 1 && <p class="hint">{t.stripHint}</p>}
       <More title={texts(common).how}>
         <ul class="stack">{[t.howBleeding, t.howNiddah, t.howLength, t.howClean, t.howDeviation].map((x) => <li key={x}>{x}</li>)}</ul>
       </More>

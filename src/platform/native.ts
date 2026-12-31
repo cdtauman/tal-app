@@ -1,5 +1,5 @@
 /** Android version. `TalNative` is our own small plugin; the rest are official Capacitor plugins. */
-import { registerPlugin } from '@capacitor/core';
+import { registerPlugin, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Geolocation } from '@capacitor/geolocation';
@@ -75,6 +75,8 @@ export const nativePlatform: Platform = {
     fromBase64((await Native.biometricOpen({ sealed, prompt, cancel })).plain),
 
   setSecureScreen: (on) => Native.setSecureScreen({ on }),
+  setLightStatusIcons: (on) =>
+    SystemBars.setStyle({ style: on ? SystemBarsStyle.Dark : SystemBarsStyle.Default, bar: SystemBarType.StatusBar }),
   async setNeutralIcon(on) {
     await Native.setNeutralIcon({ on });
     return true;
@@ -120,6 +122,7 @@ export const nativePlatform: Platform = {
       setTimeout(() => void Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => undefined), 60_000);
     }
   },
+  shareMessage: async (text) => void (await Share.share({ text })),
   composeMail: (to, subject, body) => Native.composeMail({ to, subject, body }),
   print: (title, html) => Native.print({ title, html }),
   pickTextFile,

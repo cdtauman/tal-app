@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { dayFromIso, isoFromDay } from '../../../engine/src/index.ts';
-import { BLOCKING, historyProblems } from '../../core/history.ts';
+import { BLOCKING, recordProblems } from '../../core/history.ts';
 import type { StoredCycle } from '../../core/model.ts';
 import { useStore } from '../../core/store.ts';
 import { hebrewOfDay, isoText } from '../../i18n/dates.ts';
@@ -29,7 +29,7 @@ export function HefsekEditor({ cycle, onClose }: { cycle: StoredCycle; onClose: 
     const with_ = (early: boolean): StoredCycle[] =>
       cycles.map((x) => (x.id === cycle.id ? { ...x, hefsek: { ...hefsek, date, ...(early ? { early: true } : {}) } } : x));
     let list = with_(false);
-    const problems = historyProblems(list, settings.rules);
+    const problems = recordProblems(list, settings);
     const mine = problems.filter((p) => p.cycleId === cycle.id);
     const blocking = mine.find((p) => BLOCKING.includes(p.type));
     if (blocking) return refuse(problemText(blocking, list));
@@ -47,7 +47,7 @@ export function HefsekEditor({ cycle, onClose }: { cycle: StoredCycle; onClose: 
     });
     if (!ok) return;
     store.record('editHefsek', (d) => { d.cycles = structuredClone(list); }, date);
-    doneToast(t.hefsekSaved);
+    doneToast(t.hefsekUpdated);
     onClose();
   };
 

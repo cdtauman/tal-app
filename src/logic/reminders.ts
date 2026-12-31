@@ -1,15 +1,17 @@
 /** Which reminders to show and when: a pure function of the data, the calculation and the time. */
 import {
-  dayFromIso, instantFromLocal, isoFromDay, minutesFromTime, NoSunTimesError, onahDay, onahIndex, onahPart, onahTimes,
+  dayFromIso, instantFromLocal, isoFromDay, localMoment, minutesFromTime, NoSunTimesError, onahDay, onahIndex, onahPart, onahTimes,
   sunset, timeFromMinutes, type EngineResult, type ExpectedOnah, type GeoLocation, type OnahIndex,
 } from '../../engine/src/index.ts';
 import type { AppData, DiscreetTerm, Lang, ReminderSettings, ReminderSlot, ReminderTime } from '../core/model.ts';
-import { civilDateText, momentText } from '../i18n/dates.ts';
+import { civilDateText, momentText, weekdayText } from '../i18n/dates.ts';
 import { fill, texts } from '../i18n/index.ts';
 import { common } from '../i18n/strings/common.ts';
 import { reminderTexts } from '../i18n/strings/reminders.ts';
 import type { ScheduledReminder } from '../platform/platform.ts';
+import { holidayPlace } from './calendar.ts';
 import { kindName, partName } from './explain.ts';
+import { eveOf } from './restDays.ts';
 
 export type ReminderKind = 'hefsek' | 'check' | 'immersion' | 'onah' | 'ovulation' | 'health' | 'preparation';
 
@@ -95,11 +97,35 @@ class Planner {
     return this.r.discreet ? { title: this.word(term), body: discreetBody } : { title, body };
   }
 
-  private add(kind: ReminderKind, key: string, at: number, message: Message, deadline = Infinity): void {
-    let id = idOf(`${kind}|${key}`);
+  /**
+   * `day` is the civil day the reminder is about. One that would come on Shabbat or a festival comes before it instead,
+   * and then says which day it means. `known` is the day on which the reason for it was recorded.
+   */
+  private add(kind: ReminderKind, key: string, day: number, at: number, write: (early: boolean) => Message, o: { deadline?: number; known?: number } = {}): void {
+    let time = o.deadline !== undefined && at >= o.deadline ? o.deadline - LAST_CALL : at;
+    const eve = eveOf(time, this.here, holidayPlace(this.data.settings));
+    // What was recorded on the eve itself, usually towards evening, would be too late for midday.
+    if (eve) time = o.known !== undefined && o.known >= eve.day ? eve.last : eve.noon;
+    const early = eve !== null && localMoment(time, this.here.tz).day < day;
+    // Two checks of one day that move to the same moment are one reminder.
+    const id = this.idFor(early && kind === 'check' ? `${kind}|${day}|early` : `${kind}|${key}`);
+    if (id === null) return;
+    this.out.push({ id, kind, at: time, ...write(early) });
+  }
+
+  private readonly keys = new Set<string>();
+  private idFor(key: string): number | null {
+    if (this.keys.has(key)) return null;
+    this.keys.add(key);
+    let id = idOf(key);
     while (this.ids.has(id)) id++;
     this.ids.add(id);
-    this.out.push({ id, kind, at: at < deadline ? at : deadline - LAST_CALL, ...message });
+    return id;
+  }
+
+  /** The day a reminder that came early is about. */
+  private dayName(day: number): string {
+    return `${weekdayText(day, this.lang)}, ${civilDateText(day, this.lang)}.`;
   }
 
   private at(day: number, slot: ReminderSlot, place = this.here): number {
@@ -113,14 +139,15 @@ class Planner {
 
   hefsek(): void {
     const { next } = this.result;
-    if (!this.r.hefsek || next.action !== 'hefsek') return;
+    if (!this.r.hefsek || next.action !== 'hefsek' || this.data.settings.minhagPending) return;
     const title = texts(common, this.lang).hefsek;
     for (let i = 0; i < (this.r.hefsekUntilRecorded ? HEFSEK_REPEAT_DAYS : 1); i++) {
       const day = next.earliestDay + i;
       const end = this.sunset(day);
-      const message = this.message(
-        'hefsek', title, fill(this.t.hefsekBody, { sunset: end.text }), fill(this.t.until, { sunset: end.text }));
-      this.add('hefsek', String(day), this.at(day, 'hefsek'), message, end.instant);
+      this.add('hefsek', String(day), day, this.at(day, 'hefsek'), (early) => (early
+        ? this.message('hefsek', title, `${this.dayName(day)} ${fill(this.t.hefsekBodyEarly, { sunset: end.text })}`, this.dayName(day))
+        : this.message('hefsek', title, fill(this.t.hefsekBody, { sunset: end.text }), fill(this.t.until, { sunset: end.text }))
+      ), { deadline: end.instant });
     }
   }
 
@@ -135,19 +162,24 @@ class Planner {
       const title = fill(this.t.checkTitle, { n });
       const discreet = `${this.word('cleanDay')} ${n}.`;
       if (checks && !done.has(`${isoFromDay(day)}|morning`)) {
-        this.add('check', `${day}|morning`, this.at(day, 'checksMorning'),
-          this.message('check', title, this.t.checkMorning, discreet));
+        this.add('check', `${day}|morning`, day, this.at(day, 'checksMorning'), (early) => (early
+          ? this.message('check', title, this.dayName(day), `${discreet} ${this.dayName(day)}`)
+          : this.message('check', title, this.t.checkMorning, discreet)), { known: hefsek });
       }
       if (checks && checksAfternoon && !done.has(`${isoFromDay(day)}|afternoon`)) {
         const end = this.sunset(day);
-        const message = this.message('check', title, fill(this.t.checkAfternoon, { sunset: end.text }),
-          `${discreet} ${fill(this.t.until, { sunset: end.text })}`);
-        this.add('check', `${day}|afternoon`, this.at(day, 'checksAfternoon'), message, end.instant);
+        this.add('check', `${day}|afternoon`, day, this.at(day, 'checksAfternoon'), (early) => (early
+          ? this.message('check', title, this.dayName(day), `${discreet} ${this.dayName(day)}`)
+          : this.message('check', title, fill(this.t.checkAfternoon, { sunset: end.text }),
+            `${discreet} ${fill(this.t.until, { sunset: end.text })}`)), { deadline: end.instant, known: hefsek });
       }
       if (preparation.on && preparation.days.includes(n)) {
         const time = timeOn(day, { mode: 'clock', time: PREPARATION_TIMES[preparation.at] }, this.here);
-        this.add('preparation', String(day), time, this.message(
-          'preparation', preparation.name.trim() || this.t.preparationTitle, fill(this.t.cleanDay, { n }), discreet));
+        this.add('preparation', String(day), day, time, (early) => {
+          const about = early ? ` ${this.dayName(day)}` : '';
+          return this.message('preparation', preparation.name.trim() || this.t.preparationTitle,
+            fill(this.t.cleanDay, { n }) + about, discreet + about);
+        }, { known: hefsek });
       }
     }
   }
@@ -157,13 +189,14 @@ class Planner {
     if (evening === undefined) return;
     if (this.r.immersion) {
       const date = civilDateText(evening, this.lang);
-      this.add('immersion', String(evening), this.at(evening, 'immersion'),
-        this.message('immersion', this.t.immersionTitle, fill(this.t.immersionBody, { date }), `${date}.`));
+      this.add('immersion', String(evening), evening, this.at(evening, 'immersion'), (early) => (early
+        ? this.message('immersion', this.t.immersionTitle, fill(this.t.immersionBodyEarly, { day: weekdayText(evening, this.lang), date }), this.dayName(evening))
+        : this.message('immersion', this.t.immersionTitle, fill(this.t.immersionBody, { date }), `${date}.`)));
     }
     if (this.r.health) {
       const day = evening + HEALTH_DAYS_AFTER_IMMERSION;
-      this.add('health', String(day), this.at(day, 'health'),
-        this.message('health', this.t.healthTitle, this.t.healthBody, `${civilDateText(day, this.lang)}.`));
+      this.add('health', String(day), day, this.at(day, 'health'), () => this.message(
+        'health', this.t.healthTitle, this.t.healthBody, `${civilDateText(day, this.lang)}.`));
     }
   }
 
@@ -176,8 +209,10 @@ class Planner {
     const clock = place.tz === this.here.tz ? '' : ` (${place.name})`;
     const span = { from: momentText(o.from, this.lang), to: momentText(o.to, this.lang) + clock };
     const slot = onahPart(first) === 'night' ? 'onahFromSunset' : 'onahFromSunrise';
-    const message = this.message('onah', title, fill(this.t.onahBody, { part, ...span }), fill(this.t.span, span));
-    this.add('onah', key, this.at(onahDay(first) - 1, slot, place), message, o.from.instant);
+    // The text names the dates themselves, so it is right whenever it comes.
+    const day = onahDay(first) - 1;
+    this.add('onah', key, day, this.at(day, slot, place),
+      () => this.message('onah', title, fill(this.t.onahBody, { part, ...span }), fill(this.t.span, span)), { deadline: o.from.instant });
   }
 
   onot(): void {
@@ -210,8 +245,8 @@ class Planner {
     const day = this.result.ovulationDay;
     if (!this.r.ovulation || day === null) return;
     const date = civilDateText(day, this.lang);
-    this.add('ovulation', String(day), this.at(day, 'ovulation'),
-      this.message('ovulation', texts(common, this.lang).ovulation, fill(this.t.ovulationBody, { date }), `${date}.`));
+    this.add('ovulation', String(day), day, this.at(day, 'ovulation'), (early) => this.message(
+      'ovulation', texts(common, this.lang).ovulation, fill(early ? this.t.ovulationBodyEarly : this.t.ovulationBody, { date }), `${date}.`));
   }
 }
 

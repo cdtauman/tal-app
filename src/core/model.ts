@@ -21,12 +21,17 @@ export interface StoredHefsek {
   early?: boolean;
 }
 
+/** A part of the civil day, for a sighting whose hour is not known. */
+export type PartOfDay = 'beforeSunrise' | 'day' | 'afterSunset';
+
 /** One sighting and everything that follows it until the next one. */
 export interface StoredCycle {
   id: string;
   date: string;
   /** HH:MM on the wall clock at `location`. */
   time: string;
+  /** Set when the hour is not known. `time` is then only the beginning of that part, and is never shown. */
+  partOnly?: PartOfDay;
   location: GeoLocation;
   birth?: boolean;
   note?: string;
@@ -122,6 +127,8 @@ export interface Settings {
   minhag: MinhagChoice;
   /** The values in force, whatever the custom they came from. */
   rules: MinhagSettings;
+  /** No custom was chosen yet: `rules` is a placeholder and nothing that depends on it is shown. Manual mode is on. */
+  minhagPending: boolean;
   calendar: 'civil' | 'hebrew';
   manualMode: boolean;
   location: GeoLocation;
@@ -160,7 +167,8 @@ export const DEFAULT_REMINDER_TIMES: Record<ReminderSlot, ReminderTime> = {
   hefsek: { mode: 'beforeSunset', hours: 2 },
   checksMorning: { mode: 'clock', time: '08:00' },
   checksAfternoon: { mode: 'beforeSunset', hours: 2 },
-  immersion: { mode: 'clock', time: '20:00' },
+  // Midday, so that there is still time to prepare.
+  immersion: { mode: 'clock', time: '12:00' },
   onahFromSunset: { mode: 'clock', time: '11:00' },
   onahFromSunrise: { mode: 'clock', time: '20:00' },
   ovulation: { mode: 'clock', time: '20:00' },
@@ -183,6 +191,7 @@ export function emptyData(language: Lang, rules: MinhagSettings): AppData {
       language,
       minhag: 'custom',
       rules,
+      minhagPending: false,
       calendar: 'civil',
       manualMode: false,
       location: DEFAULT_LOCATION,

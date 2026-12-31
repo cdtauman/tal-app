@@ -1,8 +1,9 @@
 /** Turns the engine's reasons into sentences. */
 import { dayFromIso, type Cycle, type ExpectedOnah, type FixedPattern, type OnahKind, type OnahPart, type Reason } from '../../engine/src/index.ts';
-import type { Lang } from '../core/model.ts';
+import type { Lang, StoredCycle } from '../core/model.ts';
 import { civilDateText, hebrewDayText, hebrewOfDay, weekdayText } from '../i18n/dates.ts';
 import { currentLang, fill, plural, texts } from '../i18n/index.ts';
+import { calendarStrings } from '../i18n/strings/calendar.ts';
 import { common } from '../i18n/strings/common.ts';
 import { explainStrings } from '../i18n/strings/explain.ts';
 
@@ -10,6 +11,10 @@ export const kindName = (kind: OnahKind, lang: Lang = currentLang()): string => 
 
 export const partName = (part: OnahPart, lang: Lang = currentLang()): string =>
   texts(common, lang)[part === 'night' ? 'nightOnah' : 'dayOnah'];
+
+/** When a sighting began, or that the hour is not known. */
+export const cycleTime = (c: Pick<StoredCycle, 'time' | 'partOnly'>, lang: Lang = currentLang()): string =>
+  (c.partOnly ? texts(calendarStrings, lang).timeUnknown : c.time);
 
 /** The sign that stands for a kind of onah next to its colour. */
 export function kindLetter(kind: OnahKind | 'orZarua' | 'custom' | 'note', lang: Lang = currentLang()): string {

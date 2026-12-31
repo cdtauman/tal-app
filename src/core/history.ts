@@ -1,9 +1,9 @@
 /** Changes to the recorded history, and the checks before a change is kept. */
 import {
-  compute, dayFromIso, EventOrderError, NoSunTimesError, onahDay, onahOfTime, type EngineResult, type ExpectedOnah,
+  compute, dayFromIso, EventOrderError, NoSunTimesError, onahDay, onahIndex, onahOfTime, type EngineResult, type ExpectedOnah,
   type MinhagSettings,
 } from '../../engine/src/index.ts';
-import { toEvents, type StoredCycle } from './model.ts';
+import { toEvents, type Settings, type StoredCycle } from './model.ts';
 
 export type HistoryProblem =
   | { type: 'sightingOrder'; cycleId: string }
@@ -56,6 +56,10 @@ export function historyProblems(cycles: readonly StoredCycle[], rules: MinhagSet
   return out;
 }
 
+/** The same, without what depends on a custom while none is chosen. */
+export const recordProblems = (cycles: readonly StoredCycle[], s: Pick<Settings, 'rules' | 'minhagPending'>): HistoryProblem[] =>
+  historyProblems(cycles, s.rules).filter((p) => !s.minhagPending || p.type !== 'hefsekEarly');
+
 export interface Computed {
   result: EngineResult;
   /** Set when the saved history cannot be calculated; `result` is then empty. */
@@ -69,6 +73,26 @@ export function computeHistory(cycles: readonly StoredCycle[], rules: MinhagSett
     const type = e instanceof EventOrderError ? 'order' : e instanceof NoSunTimesError ? 'noSunTimes' : 'other';
     return { result: compute([], rules), error: { type, message: e instanceof Error ? e.message : String(e) } };
   }
+}
+
+/**
+ * The immersion night the app gave after each earlier sighting, by its id. The engine speaks only of the latest one, so each is
+ * calculated from the history up to it. One that the next sighting came before is left out.
+ */
+export function pastImmersions(cycles: readonly StoredCycle[], rules: MinhagSettings, manualMode: boolean): ReadonlyMap<string, number> {
+  const out = new Map<string, number>();
+  cycles.slice(0, -1).forEach((cycle, i) => {
+    if (!cycle.hefsek) return;
+    const evening = computeHistory(cycles.slice(0, i + 1), rules, manualMode).result.immersion?.eveningDay;
+    if (evening === undefined) return;
+    const next = cycles[i + 1]!;
+    try {
+      if (onahOfTime(dayFromIso(next.date), next.time, next.location) > onahIndex(evening + 1, 'night')) out.set(cycle.id, evening);
+    } catch (e) {
+      if (!(e instanceof NoSunTimesError)) throw e;
+    }
+  });
+  return out;
 }
 
 const rowKey = (o: ExpectedOnah): string => `${o.kind}|${o.orZarua}|${o.first}|${o.last}`;

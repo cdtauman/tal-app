@@ -1,10 +1,11 @@
 /** What the month grid shows: days, words, holidays and coloured bands. No texts and no layout here. */
 import {
   civilFromDay, clockChangeOn, dayFromCivil, dayFromHebrew, dayFromIso, daysInMonth, hebrewFromDay, holidaysOn,
-  instantFromLocal, minutesFromTime, nextMonth, NoSunTimesError, onahTimes, previousMonth, sunrise, sunset, todayIn, weekdayOfDay,
+  instantFromLocal, minutesFromTime, nextMonth, NoSunTimesError, onahIndex, onahOfTime, onahTimes, previousMonth, sunrise, sunset,
+  timeFromMinutes, todayIn, weekdayOfDay,
   type EngineResult, type ExpectedOnah, type GeoLocation, type Holiday, type HolidayPlace, type OnahKind,
 } from '../../engine/src/index.ts';
-import type { AppData, CustomOnah, Settings } from '../core/model.ts';
+import type { AppData, CustomOnah, PartOfDay, Settings } from '../core/model.ts';
 
 export interface MonthRef {
   calendar: 'civil' | 'hebrew';
@@ -82,6 +83,16 @@ export const todayHere = (data: AppData): number => todayIn(activeLocation(data)
 
 export function customOnahTimes(o: CustomOnah, location: GeoLocation) {
   return onahTimes(dayFromIso(o.date), o.part, location);
+}
+
+/** The beginning of a part of the civil day on the clock of a place, or null where the sun gives that date no such part. */
+export function startOfPart(part: PartOfDay, day: number, location: GeoLocation): string | null {
+  const edge = part === 'day' ? sunrise(day, location) : part === 'afterSunset' ? sunset(day, location) : null;
+  if (edge && (edge.day !== day || edge.minutes >= 1439)) return null;
+  // One minute in, so that it does not depend on which onah the boundary itself belongs to.
+  const time = edge ? timeFromMinutes(edge.minutes + 1) : '00:00';
+  const meant = onahIndex(part === 'afterSunset' ? day + 1 : day, part === 'day' ? 'day' : 'night');
+  return onahOfTime(day, time, location) === meant ? time : null;
 }
 
 /** Every band, for the whole history. The month view keeps the ones it needs. */
@@ -164,13 +175,14 @@ export interface DayInfo {
   sun: { rise: number; set: number } | null;
 }
 
-export function dayInfo(day: number, data: AppData, result: EngineResult): DayInfo {
+export function dayInfo(day: number, data: AppData, result: EngineResult, earlierImmersions: ReadonlyMap<string, number> = new Map()): DayInfo {
   const words: DayWord[] = [];
   for (const c of result.cycles) {
     if (dayFromIso(c.sighting.date) === day) words.push('sighting');
     if (c.hefsekDay === day) words.push('hefsek');
   }
-  if (result.next.action === 'hefsek' && result.next.earliestDay === day) words.push('hefsekPossible');
+  if (!data.settings.minhagPending && result.next.action === 'hefsek' && result.next.earliestDay === day) words.push('hefsekPossible');
+  if ([...earlierImmersions.values()].includes(day)) words.push('immersion');
   if (result.immersion) {
     if (result.immersion.eveningDay === day) words.push('immersion');
     for (const p of result.immersion.postponed) {
@@ -200,22 +212,31 @@ export function dayInfo(day: number, data: AppData, result: EngineResult): DayIn
 /** What the top of the calendar says. */
 export type Headline =
   | { type: 'welcome' }
+  /** Nothing to say but the date: what comes next depends on a custom that was not chosen yet. */
+  | { type: 'today'; day: number }
   | { type: 'hefsek'; from: number; day: number }
+  /** One of the seven clean days, and the immersion night after them. */
+  | { type: 'clean'; day: number; n: number; evening: number }
+  | { type: 'immersionTonight'; day: number; n: number | null }
   | { type: 'immersion' | 'immersionPassed' | 'nextSighting'; day: number }
   | { type: 'onahToday' | 'nextOnah'; day: number; onot: ExpectedOnah[] };
 
 const minuteOf = (m: { day: number; minutes: number }): number => m.day * 1440 + m.minutes;
 
 /** One message only: what can be recorded, then the immersion, and after it the onah that is now or comes next. */
-export function headline(result: EngineResult, now: { day: number; minutes: number }, early = false): Headline {
+export function headline(result: EngineResult, now: { day: number; minutes: number }, early = false, minhagPending = false): Headline {
   const { next, immersion } = result;
+  if (minhagPending && next.action === 'hefsek') return { type: 'today', day: now.day };
   if (next.action === 'hefsek') {
     const from = early ? next.earliestWithOverride : next.earliestDay;
     return { type: 'hefsek', from, day: Math.max(from, now.day) };
   }
   if (next.afterSunsetOf === null) return { type: 'welcome' };
   if (!immersion) return { type: 'nextSighting', day: next.afterSunsetOf };
-  if (immersion.eveningDay >= now.day) return { type: 'immersion', day: immersion.eveningDay };
+  const n = cleanDayNumber(now.day, result);
+  if (immersion.eveningDay === now.day) return { type: 'immersionTonight', day: now.day, n };
+  if (immersion.eveningDay > now.day && n !== null) return { type: 'clean', day: now.day, n, evening: immersion.eveningDay };
+  if (immersion.eveningDay > now.day) return { type: 'immersion', day: immersion.eveningDay };
   const ahead = result.expected.filter((o) => minuteOf(o.to) > minuteOf(now)).sort((a, b) => minuteOf(a.from) - minuteOf(b.from));
   const today = ahead.filter((o) => o.from.day <= now.day);
   if (today.length > 0) return { type: 'onahToday', day: now.day, onot: today };

@@ -6,6 +6,7 @@ import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { Button, Checkbox, Choice, Field, Sheet, TextArea, toast } from '../../ui/kit.tsx';
 import { doneToast } from '../calendar/actions.tsx';
+import { askAbout } from '../contact/AskRabbi.tsx';
 
 export function observationName(type: Observation['type']): string {
   const t = texts(calendarStrings);
@@ -24,7 +25,8 @@ export function ObservationEditor({ item, date: startDate, onClose }: { item?: O
   const [answered, setAnswered] = useState(item?.answered ?? false);
   const [answer, setAnswer] = useState(item?.answer ?? '');
 
-  const save = (): void => {
+  const complete = date !== '' && (type !== 'question' || text.trim() !== '');
+  const save = (send: boolean): void => {
     const entry: Observation = {
       id: item?.id ?? newId(), date, type, text: text.trim(), answered,
       ...(time ? { time } : {}), ...(answered && answer.trim() ? { answer: answer.trim() } : {}),
@@ -32,7 +34,8 @@ export function ObservationEditor({ item, date: startDate, onClose }: { item?: O
     store.record(item ? 'editObservation' : 'addObservation', (d) => {
       d.observations = item ? d.observations.map((o) => (o.id === item.id ? entry : o)) : [...d.observations, entry];
     }, date);
-    toast(c.saved);
+    toast(c.saved, answered || send ? undefined : { label: t.obsSend, run: () => askAbout(entry) });
+    if (send) askAbout(entry);
     onClose();
   };
   const remove = (): void => {
@@ -45,7 +48,7 @@ export function ObservationEditor({ item, date: startDate, onClose }: { item?: O
       title={item ? t.obsEdit : t.obsNew} onClose={onClose}
       footer={(
         <>
-          <Button kind="primary" disabled={!date || (type === 'question' && !text.trim())} onClick={save}>{c.save}</Button>
+          <Button kind="primary" disabled={!complete} onClick={() => save(false)}>{c.save}</Button>
           {item && <Button icon="trash" onClick={remove}>{c.delete}</Button>}
         </>
       )}
@@ -61,6 +64,7 @@ export function ObservationEditor({ item, date: startDate, onClose }: { item?: O
       </div>
       <TextArea label={c.text} value={text} onInput={(e) => setText(e.currentTarget.value)} />
       <div class="rows"><Checkbox label={t.obsAnswered} checked={answered} onChange={setAnswered} /></div>
+      {!answered && <Button icon="mail" disabled={!complete} onClick={() => save(true)}>{t.obsSaveSend}</Button>}
       {answered && <TextArea label={t.obsAnswer} value={answer} onInput={(e) => setAnswer(e.currentTarget.value)} />}
     </Sheet>
   );

@@ -103,7 +103,6 @@ export function SightingForm({ cycle, day, open, onClose, onSaved }: {
   const found = date && time ? placement(date, time, location) : null;
   // The hour that stands for a part of the day is not a real one, so it is never "close" to anything.
   const where = found && { ...found, near: found.near && !unknown };
-  const isFirst = cycle ? cycles[0]?.id === cycle.id : !cycles.some((x) => x.date < date);
   const changed = useChanged(date, clock, unknown, part, location, birth, note, hefsek);
 
   const last = cycles[cycles.length - 1];
@@ -133,7 +132,7 @@ export function SightingForm({ cycle, day, open, onClose, onSaved }: {
 
     const { birth: _b, note: _n, partOnly: _p, ...old } = cycle ?? { id: newId(), decisions: [] };
     const entry: StoredCycle = {
-      ...old, date, time, ...(unknown && part ? { partOnly: part } : {}), location, ...(birth && !isFirst ? { birth: true } : {}), ...(note.trim() ? { note: note.trim() } : {}),
+      ...old, date, time, ...(unknown && part ? { partOnly: part } : {}), location, ...(birth ? { birth: true } : {}), ...(note.trim() ? { note: note.trim() } : {}),
       ...(earlier && hefsek ? { hefsek: { id: newId(), date: hefsek } } : {}),
     };
     let list = sortCycles(cycle ? cycles.map((x) => (x.id === cycle.id ? entry : x)) : [...cycles, entry]);
@@ -222,7 +221,10 @@ export function SightingForm({ cycle, day, open, onClose, onSaved }: {
             hint={hefsek ? `${isoText(hefsek)}, ${hebrewOfDay(dayFromIso(hefsek))}` : t.earlierHefsekHint}
           />
         )}
-        {!isFirst && <More title={t.specialCase} open={cycle?.birth === true}><Checkbox label={t.birthLabel} checked={birth} onChange={setBirth} /></More>}
+        <More title={t.specialCase} open={cycle?.birth === true}>
+          <Checkbox label={t.birthLabel} checked={birth} onChange={setBirth} />
+          {birth && <Notice>{t.immersionAskWhy}</Notice>}
+        </More>
         <TextArea label={t.noteLabel} hint={c.optional} value={note} onInput={(e) => setNote(e.currentTarget.value)} />
         {error?.at === 'form' && <p class="error" role="alert">{error.text}</p>}
         <div class="button-row">

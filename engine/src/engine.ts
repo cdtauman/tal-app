@@ -525,6 +525,8 @@ export function compute(
   const manual = options.manualMode === true;
   const expected = manual ? [] : expectedOnot(state, settings);
   const last = state.cycles[state.cycles.length - 1];
+  const needsRabbi = last?.hefsekDay !== undefined && last.sighting.birthOrMiscarriageSincePrevious === true
+    && POLICY.immersionAfterBirth.value === 'askRabbi';
   return {
     cycles: state.cycles,
     expected,
@@ -532,7 +534,8 @@ export function compute(
     questions: manual ? [] : state.questions,
     skipping: manual ? null : detectSkipping(state.cycles),
     next: nextStep(state.cycles, settings),
-    immersion: last?.hefsekDay === undefined ? null : immersionAfter(last.hefsekDay, expected),
+    immersion: last?.hefsekDay === undefined || needsRabbi ? null : immersionAfter(last.hefsekDay, expected),
+    immersionNeedsRabbi: needsRabbi,
     ovulationDay: manual ? null : ovulationEstimate(state.cycles, settings),
   };
 }

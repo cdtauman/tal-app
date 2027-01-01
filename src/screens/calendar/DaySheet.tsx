@@ -9,8 +9,9 @@ import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { activeLocation, bandsOnDay, cleanDayNumber, customOnahTimes, dayInfo, todayHere, type Band } from '../../logic/calendar.ts';
 import { cycleTime, partName } from '../../logic/explain.ts';
+import { sameNightTexts } from '../../logic/immersionNotes.ts';
 import { CustomOnahCard, SeparationCard } from '../../ui/OnahCard.tsx';
-import { Button, Checkbox, IconButton, More, Row, Sheet } from '../../ui/kit.tsx';
+import { Button, Checkbox, IconButton, More, Notice, Row, Sheet } from '../../ui/kit.tsx';
 import { observationName } from '../vestot/ObservationEditor.tsx';
 import { deleteCustomOnah, deleteHefsek, deleteSighting, recordHefsek, shownDate } from './actions.tsx';
 import type { Opened } from './CalendarScreen.tsx';
@@ -135,6 +136,9 @@ export function DaySheet({ day, bands, early, onEarly, open, onClose }: {
   const { immersion } = result;
   const moved = immersion?.postponed.filter((p) => day === immersion.eveningDay || day === p.eveningDay) ?? [];
 
+  // From the day of the hefsek to the last clean day she would look for the date.
+  const asks = result.immersionNeedsRabbi && last?.hefsek !== undefined && date >= last.hefsek.date && day <= dayFromIso(last.hefsek.date) + 7;
+
   const empty = sightings.length + onot.length + notes.length + observations.length === 0 && !withHefsek && clean === null && facts.length === 0;
   return (
     <Sheet title={`${weekdayText(day)}, ${civilDateText(day)}`} onClose={onClose}>
@@ -146,6 +150,8 @@ export function DaySheet({ day, bands, early, onEarly, open, onClose }: {
           <p key={p.eveningDay}>{fill(p.reason === 'expectedOnah' ? t.postponedOnah : t.postponedFast, { date: shownDate(p.eveningDay) })}</p>
         ))}
         {clean !== null && <p>{fill(t.cleanDay, { n: clean })}</p>}
+        {asks && <Notice tone="warning">{t.immersionAskWhy}</Notice>}
+        {day === immersion?.eveningDay && sameNightTexts(data.customOnot, result).map((text) => <Notice key={text} tone="warning">{text}</Notice>)}
         {info.words.includes('ovulation') && <p class="hint">{t.ovulationNote}</p>}
       </div>
       {/* On a clean day the checks are what she came for. */}

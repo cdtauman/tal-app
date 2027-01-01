@@ -11,6 +11,9 @@ export const appStrings = defineStrings({
     forgotBody: 'בלי הקוד אי אפשר לפתוח את המידע. אפשר למחוק הכול, להתחיל מחדש ולשחזר מקובץ גיבוי, אם יש לך.',
     eraseAndStart: 'מחיקת הכול והתחלה מחדש',
     damagedTitle: 'המידע השמור לא נפתח', damagedBody: 'הקובץ בטלפון פגום, או שמפתח ההצפנה נמחק. נסי שוב, או התחילי מחדש ושחזרי מגיבוי.',
+    unreadableTitle: 'אי אפשר לקרוא כרגע את המידע השמור',
+    unreadableBody: 'האפליקציה לא מחקה ולא שינתה כלום. נסי שוב. אם זה חוזר, הפעילי מחדש את הטלפון.',
+    eraseFailed: 'המחיקה לא הושלמה. נסי שוב.',
     tryAgain: 'ניסיון נוסף', loading: 'טעינה',
   },
   en: {
@@ -22,6 +25,9 @@ export const appStrings = defineStrings({
     forgotBody: 'Without the code your information cannot be opened. You can delete everything and start again, then restore from a backup file if you have one.',
     eraseAndStart: 'Delete everything and start again',
     damagedTitle: 'Your saved information did not open', damagedBody: 'The file on this device is damaged, or its encryption key was removed. Try again, or start again and restore from a backup.',
+    unreadableTitle: 'Your saved information cannot be read right now',
+    unreadableBody: 'The app has not deleted or changed anything. Try again. If this happens again, restart the phone.',
+    eraseFailed: 'The deletion was not completed. Try again.',
     tryAgain: 'Try again', loading: 'Loading',
   },
   fr: {
@@ -33,6 +39,9 @@ export const appStrings = defineStrings({
     forgotBody: 'Sans le code, vos informations restent fermées. Vous pouvez tout supprimer et recommencer, puis restaurer un fichier de sauvegarde si vous en avez un.',
     eraseAndStart: 'Tout supprimer et recommencer',
     damagedTitle: 'Vos informations ne s’ouvrent pas', damagedBody: 'Le fichier est endommagé ou sa clé de chiffrement a été supprimée. Réessayez, ou recommencez et restaurez une sauvegarde.',
+    unreadableTitle: 'Vos informations ne peuvent pas être lues pour le moment',
+    unreadableBody: 'L’application n’a rien supprimé ni modifié. Réessayez. Si cela se répète, redémarrez le téléphone.',
+    eraseFailed: 'La suppression n’est pas terminée. Réessayez.',
     tryAgain: 'Réessayer', loading: 'Chargement',
   },
   es: {
@@ -44,6 +53,9 @@ export const appStrings = defineStrings({
     forgotBody: 'Sin el código no se puede abrir la información. Puede borrarlo todo y empezar de nuevo, y luego restaurar una copia de seguridad si la tiene.',
     eraseAndStart: 'Borrar todo y empezar de nuevo',
     damagedTitle: 'La información guardada no se abre', damagedBody: 'El archivo está dañado o se borró su clave de cifrado. Inténtelo de nuevo, o empiece de cero y restaure una copia.',
+    unreadableTitle: 'Ahora no se puede leer la información guardada',
+    unreadableBody: 'La aplicación no ha borrado ni cambiado nada. Inténtelo de nuevo. Si se repite, reinicie el teléfono.',
+    eraseFailed: 'No se terminó de borrar. Inténtelo de nuevo.',
     tryAgain: 'Intentar de nuevo', loading: 'Cargando',
   },
   ru: {
@@ -55,6 +67,9 @@ export const appStrings = defineStrings({
     forgotBody: 'Без кода данные открыть нельзя. Можно удалить всё и начать заново, а затем восстановить данные из резервной копии, если она есть.',
     eraseAndStart: 'Удалить всё и начать заново',
     damagedTitle: 'Сохранённые данные не открываются', damagedBody: 'Файл повреждён или удалён ключ шифрования. Попробуйте ещё раз или начните заново и восстановите копию.',
+    unreadableTitle: 'Сейчас не удаётся прочитать сохранённые данные',
+    unreadableBody: 'Приложение ничего не удалило и не изменило. Попробуйте ещё раз. Если это повторится, перезагрузите телефон.',
+    eraseFailed: 'Удаление не завершено. Попробуйте ещё раз.',
     tryAgain: 'Попробовать ещё раз', loading: 'Загрузка',
   },
 });

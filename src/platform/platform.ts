@@ -15,6 +15,7 @@ export type PermissionState = 'granted' | 'denied' | 'prompt' | 'unsupported';
 export interface Platform {
   readonly native: boolean;
 
+  /** null only when it is certain that there is no file. When it could not be read, the promise is rejected. */
   readVault(): Promise<string | null>;
   /** Replaces the file in one step, so a crash leaves either the old or the new version. */
   writeVault(text: string): Promise<void>;
@@ -22,6 +23,7 @@ export interface Platform {
 
   /** Encrypts a small secret with a key that never leaves this device. */
   deviceSeal(plain: Bytes): Promise<string>;
+  /** Rejected with the code KEY when the phone could not do it now, and may on the next try. */
   deviceOpen(sealed: string): Promise<Bytes>;
   destroyDeviceKey(): Promise<void>;
 
@@ -45,8 +47,14 @@ export interface Platform {
   /** Shows one notification in a few seconds. */
   testReminder(title: string, body: string): Promise<void>;
 
-  /** Opens the system share sheet. The user chooses where it goes, and may cancel. */
-  shareFile(name: string, mime: string, content: string): Promise<void>;
+  /**
+   * Opens the system share sheet. The user chooses where it goes, and may cancel.
+   * It returns when the file was handed over, and the other app may still be sending it, so the file stays for a while:
+   * for longer when it is `sealed`, and nobody can read it without its password.
+   */
+  shareFile(name: string, mime: string, content: string, sealed?: boolean): Promise<void>;
+  /** Removes the shared files whose time has passed, or all of them. */
+  cleanShared(all: boolean): Promise<void>;
   /** The same for a message, which a chat app can take as it is. */
   shareMessage(text: string): Promise<void>;
   /** Opens a message in the mail app, filled in. Nothing is sent until the user sends it there. */

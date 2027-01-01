@@ -10,6 +10,7 @@ import { vestotStrings } from '../../i18n/strings/vestot.ts';
 import { cycleTime, partName } from '../../logic/explain.ts';
 import { todayHere } from '../../logic/calendar.ts';
 import { Icon } from '../../ui/icons.tsx';
+import { ImmersionNotes } from '../../ui/ImmersionNotes.tsx';
 import { Button, Empty, IconButton } from '../../ui/kit.tsx';
 import { goTo } from '../../ui/nav.ts';
 import { SightingForm } from '../calendar/SightingForm.tsx';
@@ -73,6 +74,7 @@ export function HistoryView() {
         <IconButton icon="mail" label={c.menuSend} onClick={() => setSending('mail')} />
         <IconButton icon="print" label={c.menuPrint} onClick={() => setSending('print')} />
       </div>
+      <ImmersionNotes />
       <ol class="rows">
         {[...cycles].reverse().flatMap((c) => [
           <CycleRow key={c.id} cycle={c} interval={intervals.get(c.id)} immersion={immersionOf(c.id)} passed={(immersionOf(c.id) ?? 0) < today} onEdit={() => setEditing(c.id)} />,

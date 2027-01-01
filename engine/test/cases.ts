@@ -29,7 +29,7 @@ export interface RawImmersion {
   reason: string;
 }
 
-const path = fileURLToPath(new URL('../../../2-מקרי-בדיקה.json', import.meta.url));
+const path = fileURLToPath(new URL('../rules/2-מקרי-בדיקה.json', import.meta.url));
 const data = JSON.parse(readFileSync(path, 'utf8')) as {
   locations: Record<string, GeoLocation>;
   cases: RawCase[];

@@ -16,10 +16,14 @@ export const shownDate = (day: number): string => dateBy(day, getStore().setting
 
 /** Tells that something was done, with a way back. */
 export function doneToast(text: string): void {
+  const store = getStore();
+  const step = store.undoSteps[store.undoSteps.length - 1];
   toast(text, {
     label: texts(common).undo,
+    // Undo takes back the last step, and by then it may be another one.
+    stillFits: () => store.undoSteps[store.undoSteps.length - 1] === step,
     run: () => {
-      getStore().undo();
+      store.undo();
       toast(texts(calendarStrings).undone);
     },
   });

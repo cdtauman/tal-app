@@ -119,5 +119,7 @@
 .when .checkbox { min-height: 2.75rem; }
 
 .calendar-notice { padding: 0.7rem 0.9rem 0; }
+.calendar-notice:empty { display: none; }
+.calendar-notice .notice + .notice { margin-top: 0.7rem; }
 .calendar-notice .notice { align-items: center; }
 .calendar-notice .link { min-height: 2.75rem; padding-inline: 0.4rem; }

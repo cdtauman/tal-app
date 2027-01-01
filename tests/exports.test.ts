@@ -23,6 +23,12 @@ function sample(): AppData {
   data.observations = [{ id: 'o', date: '2026-12-27', type: 'question', text: 'שאלה פתוחה', answered: false }];
   return data;
 }
+/** The same without a birth before the last sighting: after one there is no immersion to write about (see immersion.test.ts). */
+function ordinary(): AppData {
+  const data = sample();
+  for (const c of data.cycles) delete c.birth;
+  return data;
+}
 const run = (data: AppData) => computeHistory(data.cycles, data.settings.rules, false).result;
 
 test('personal notes and questions stay out unless they were chosen', () => {
@@ -80,7 +86,7 @@ test('typed lines are read, and doubtful ones are reported instead of guessed', 
 });
 
 test('the calendar file holds only what was chosen, in neutral words', () => {
-  const data = sample();
+  const data = ordinary();
   const result = run(data);
   const now = Date.UTC(2026, 11, 29);
   const file = calendarFile(data, result, { day: today, minutes: 0 }, { hefsek: true, immersion: true, onot: true, discreet: true }, now);
@@ -93,9 +99,9 @@ test('the calendar file holds only what was chosen, in neutral words', () => {
 });
 
 test('a message to a partner holds one line for each chosen thing', () => {
-  const data = sample();
+  const data = ordinary();
   const result = run(data);
-  assert.equal(partnerMessage(data, result, { day: today, minutes: 0 }, { hefsek: false, immersion: true, onot: false, discreet: false }).split('\n').length, 1);
+  assert.equal(partnerMessage(data, result, { day: today, minutes: 0 }, { hefsek: false, immersion: true, onot: false, discreet: false }).split('\n').filter(Boolean).length, 1);
   assert.equal(partnerMessage(data, result, { day: today, minutes: 0 }, { hefsek: false, immersion: false, onot: false, discreet: false }), '');
 });
 
@@ -111,7 +117,7 @@ test('an hour that is not known is said to be so, and comes back from the table 
 });
 
 test('the message to a partner writes a date once, in neutral words or in her own', () => {
-  const data = sample();
+  const data = ordinary();
   const onot = { hefsek: false, immersion: true, onot: true, discreet: true };
   const text = partnerMessage(data, run(data), { day: today, minutes: 0 }, onot);
   for (const real of ['טבילה', 'עונת', 'וסת', 'הפסק', 'בינונית', 'הפלגה']) assert.ok(!text.includes(real), real);

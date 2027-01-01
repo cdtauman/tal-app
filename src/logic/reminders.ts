@@ -12,6 +12,7 @@ import { reminderTexts } from '../i18n/strings/reminders.ts';
 import type { ScheduledReminder } from '../platform/platform.ts';
 import { holidayPlace } from './calendar.ts';
 import { kindName, partName } from './explain.ts';
+import { onImmersionNight } from './immersionNotes.ts';
 import { eveOf } from './restDays.ts';
 
 export type ReminderKind = 'hefsek' | 'check' | 'immersion' | 'onah' | 'ovulation' | 'health' | 'preparation';
@@ -185,14 +186,23 @@ class Planner {
     }
   }
 
+  /** On one night with a separation she added. Whether the immersion is put off is for a rabbi, and a discreet text only sends her to the app. */
+  private withRabbi(both: boolean, text: string): string {
+    return both ? `${text} ${this.t.separationToo}` : text;
+  }
+  private withApp(both: boolean, text: string): string {
+    return both ? `${text} ${this.t.openApp}` : text;
+  }
+
   immersion(): void {
     const evening = this.result.immersion?.eveningDay;
     if (evening === undefined) return;
     if (this.r.immersion) {
       const date = civilDateText(evening, this.lang);
+      const both = onImmersionNight(this.data.customOnot, this.result).length > 0;
       this.add('immersion', String(evening), evening, this.at(evening, 'immersion'), (early) => (early
-        ? this.message('immersion', this.t.immersionTitle, fill(this.t.immersionBodyEarly, { day: weekdayText(evening, this.lang), date }), this.dayName(evening))
-        : this.message('immersion', this.t.immersionTitle, fill(this.t.immersionBody, { date }), `${date}.`)));
+        ? this.message('immersion', this.t.immersionTitle, this.withRabbi(both, fill(this.t.immersionBodyEarly, { day: weekdayText(evening, this.lang), date })), this.withApp(both, this.dayName(evening)))
+        : this.message('immersion', this.t.immersionTitle, this.withRabbi(both, fill(this.t.immersionBody, { date })), this.withApp(both, `${date}.`))));
     }
     if (this.r.health) {
       const day = evening + HEALTH_DAYS_AFTER_IMMERSION;
@@ -257,8 +267,8 @@ class Planner {
 
 export function planReminders(data: Readonly<AppData>, result: EngineResult, now: number): PlannedReminder[] {
   const planner = new Planner(data, result);
-  const parts = [() => planner.hefsek(), () => planner.cleanDays(), () => planner.immersion()];
-  if (!data.settings.manualMode) parts.push(() => planner.onot(), () => planner.ovulation());
+  // In manual mode nothing is calculated, so of these two only the separations she added herself are left.
+  const parts = [() => planner.hefsek(), () => planner.cleanDays(), () => planner.immersion(), () => planner.onot(), () => planner.ovulation()];
   for (const part of parts) {
     try {
       part();

@@ -11,6 +11,7 @@ export class MemoryPlatform implements Platform {
   fingerprintAccepted = true;
   private raw: Bytes = randomBytes(32);
   private foreground: (() => void)[] = [];
+  private background: (() => void)[] = [];
 
   readVault = async (): Promise<string | null> => this.file;
   writeVault = async (text: string): Promise<void> => {
@@ -43,12 +44,18 @@ export class MemoryPlatform implements Platform {
   shareMessage = async (): Promise<void> => undefined;
   composeMail = async (): Promise<void> => undefined;
   print = async (): Promise<void> => undefined;
-  pickTextFile = async (): Promise<string | null> => null;
+  cleanShared = async (): Promise<void> => undefined;
+  /** What happens between opening the phone's list of files and the answer from it. */
+  picking = async (): Promise<string | null> => null;
+  pickTextFile = (): Promise<string | null> => this.picking();
   currentPosition = async (): Promise<{ lat: number; lon: number }> => ({ lat: 31.75, lon: 34.987 });
-  onBackground = (): void => undefined;
+  onBackground = (handler: () => void): void => void this.background.push(handler);
   onForeground = (handler: () => void): void => void this.foreground.push(handler);
   onBackButton = (): void => undefined;
 
+  goToBackground(): void {
+    this.background.forEach((h) => h());
+  }
   comeToForeground(): void {
     this.foreground.forEach((h) => h());
   }

@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { getStore, useStore } from '../../core/store.ts';
 import { languageInfo, plural, texts } from '../../i18n/index.ts';
 import { locationStrings } from '../../i18n/strings/location.ts';
@@ -8,6 +8,7 @@ import { reminderStrings } from '../../i18n/strings/reminders.ts';
 import { settingsStrings } from '../../i18n/strings/settings.ts';
 import { remindersOn } from '../../logic/reminders.ts';
 import { confirmAction, Row, Section, Segmented, Toggle } from '../../ui/kit.tsx';
+import { eraseAll } from '../../ui/LockScreen.tsx';
 import { goTo } from '../../ui/nav.ts';
 import { BackupPage } from './BackupPage.tsx';
 import { LocationPage } from './LocationPage.tsx';
@@ -36,14 +37,17 @@ async function eraseEverything(): Promise<void> {
     title: t.eraseTitle, body: <><p>{t.eraseBody}</p><p><strong>{t.eraseForever}</strong></p></>, confirm: t.eraseConfirm, danger: true,
   });
   if (!sure) return;
-  await getStore().eraseAll();
-  goTo('calendar');
+  if (await eraseAll()) goTo('calendar');
 }
 
 export function SettingsScreen() {
   const store = useStore();
   const { settings } = store;
   const [open, setOpen] = useState<keyof typeof PAGES | null>(null);
+  // The app was locked while she chose the file: back to where she was.
+  useEffect(() => {
+    if (store.picked?.for === 'backup') setOpen('backup');
+  }, [store.picked]);
   const t = texts(settingsStrings);
   const r = texts(reminderStrings);
   const kinds = remindersOn(settings.reminders);

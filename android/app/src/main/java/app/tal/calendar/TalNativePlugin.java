@@ -13,6 +13,7 @@ import android.os.CancellationSignal;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import android.view.WindowManager;
@@ -23,9 +24,11 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
+import javax.crypto.AEADBadTagException;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -56,7 +59,7 @@ public class TalNativePlugin extends Plugin {
     private static SecretKey key(String alias, boolean create) throws Exception {
         SecretKey existing = (SecretKey) keyStore().getKey(alias, null);
         if (existing != null) return existing;
-        if (!create) throw new GeneralSecurityException("Missing key");
+        if (!create) throw new MissingKeyException();
         KeyGenParameterSpec.Builder spec = new KeyGenParameterSpec.Builder(
             alias, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -69,6 +72,18 @@ public class TalNativePlugin extends Plugin {
         KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, STORE);
         generator.init(spec.build());
         return generator.generateKey();
+    }
+
+    private static final class MissingKeyException extends GeneralSecurityException {
+        MissingKeyException() {
+            super("Missing key");
+        }
+    }
+
+    /** KEY_GONE: what was sealed will never open. KEY: the key store failed now, and may answer on the next try. */
+    private static String keyError(Exception e) {
+        return e instanceof MissingKeyException || e instanceof AEADBadTagException || e instanceof KeyPermanentlyInvalidatedException
+            ? "KEY_GONE" : "KEY";
     }
 
     private static byte[] bytes(PluginCall call, String name) {
@@ -114,7 +129,7 @@ public class TalNativePlugin extends Plugin {
             Cipher cipher = opening(key(DEVICE_KEY, false), sealed);
             call.resolve(result("plain", text(cipher.doFinal(sealed, IV_BYTES, sealed.length - IV_BYTES))));
         } catch (Exception e) {
-            call.reject("The device key failed", "KEY", e);
+            call.reject("The device key failed", keyError(e), e);
         }
     }
 
@@ -127,6 +142,60 @@ public class TalNativePlugin extends Plugin {
             call.resolve();
         } catch (Exception e) {
             call.reject("The keys were not deleted", "KEY", e);
+        }
+    }
+
+    // --- The saved file. A missing file is an answer; anything else that goes wrong is an error. ---------------------
+
+    /** The same folder as `Directory.Data`, where the earlier versions kept it. */
+    private VaultFiles files() {
+        return new VaultFiles(getContext().getFilesDir());
+    }
+
+    @PluginMethod
+    public void readFile(PluginCall call) {
+        try {
+            String text = files().read(call.getString("name", ""));
+            JSObject out = result("exists", text != null);
+            if (text != null) out.put("text", text);
+            call.resolve(out);
+        } catch (IOException | RuntimeException e) {
+            call.reject("The file was not read", "FILE", e);
+        }
+    }
+
+    @PluginMethod
+    public void writeFile(PluginCall call) {
+        String text = call.getString("text");
+        if (text == null) {
+            call.reject("Nothing to write", "FILE");
+            return;
+        }
+        try {
+            files().write(call.getString("name", ""), text);
+            call.resolve();
+        } catch (IOException | RuntimeException e) {
+            call.reject("The file was not written", "FILE", e);
+        }
+    }
+
+    @PluginMethod
+    public void moveFile(PluginCall call) {
+        try {
+            files().move(call.getString("from", ""), call.getString("to", ""));
+            call.resolve();
+        } catch (IOException | RuntimeException e) {
+            call.reject("The file was not moved", "FILE", e);
+        }
+    }
+
+    @PluginMethod
+    public void deleteFile(PluginCall call) {
+        try {
+            files().delete(call.getString("name", ""));
+            call.resolve();
+        } catch (IOException | RuntimeException e) {
+            call.reject("The file was not deleted", "FILE", e);
         }
     }
 

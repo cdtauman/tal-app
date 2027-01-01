@@ -168,7 +168,7 @@ test('Or Zarua onot are announced as well, and onot at the same time share one r
   assert.ok(list.some((r) => r.title.includes(', ')), 'day 30 and the 30-day interval fall together');
 });
 
-test('custom onot count as onot; manual mode has neither onot nor ovulation, and keeps the rest', () => {
+test('custom onot count as onot; manual mode has no calculated onot and no ovulation, and keeps the rest', () => {
   const cycles = [cycle('2026-08-05', '10:00', '2026-08-11'), cycle('2026-09-03', '10:00', '2026-09-08')];
   const now = at('2026-09-09', '06:00');
   const add = (d: AppData): void => {
@@ -183,7 +183,8 @@ test('custom onot count as onot; manual mode has neither onot nor ovulation, and
     add(d);
     d.settings.manualMode = true;
   }), now);
-  assert.deepEqual([...new Set(manual.map((r) => r.kind))].sort(), ['check', 'health', 'immersion']);
+  assert.deepEqual([...new Set(manual.map((r) => r.kind))].sort(), ['check', 'health', 'immersion', 'onah']);
+  assert.deepEqual(manual.filter((r) => r.kind === 'onah').map((r) => r.title), ['Mine', 'Separation you added']);
 });
 
 test('health reminder a week after the immersion night; preparation only on the chosen days', () => {

@@ -5,12 +5,24 @@ import { texts } from '../i18n/index.ts';
 import { appStrings } from '../i18n/strings/app.ts';
 import { common } from '../i18n/strings/common.ts';
 import { Icon } from './icons.tsx';
-import { Button, confirmAction, Field } from './kit.tsx';
+import { Button, confirmAction, Field, toast } from './kit.tsx';
+
+/** Deletes everything, and says so when it did not work: she must not go on thinking that the records are gone. */
+export async function eraseAll(): Promise<boolean> {
+  try {
+    await getStore().eraseAll();
+    return true;
+  } catch (e) {
+    console.error(e);
+    toast(texts(appStrings).eraseFailed);
+    return false;
+  }
+}
 
 async function eraseAfterAsking(): Promise<void> {
   const t = texts(appStrings);
   if (await confirmAction({ title: t.forgotTitle, body: <p>{t.forgotBody}</p>, confirm: t.eraseAndStart, danger: true })) {
-    await getStore().eraseAll();
+    await eraseAll();
   }
 }
 
@@ -63,6 +75,25 @@ export function LockScreen() {
       </form>
       {store.vault.hasBiometric && <Button onClick={() => void fingerprint()}>{t.useFingerprint}</Button>}
       <Button kind="plain" onClick={() => void eraseAfterAsking()}>{t.forgot}</Button>
+    </main>
+  );
+}
+
+/** The phone did not give the file. Deleting is not offered here: the records are most likely whole. */
+export function UnreadableScreen() {
+  const store = useStore();
+  const t = texts(appStrings);
+  const [busy, setBusy] = useState(false);
+  const again = async (): Promise<void> => {
+    setBusy(true);
+    await store.start();
+    setBusy(false);
+  };
+  return (
+    <main class="gate">
+      <h1>{t.unreadableTitle}</h1>
+      <p>{t.unreadableBody}</p>
+      <Button kind="primary" disabled={busy} onClick={() => void again()}>{t.tryAgain}</Button>
     </main>
   );
 }

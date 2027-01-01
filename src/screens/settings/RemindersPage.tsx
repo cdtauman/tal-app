@@ -8,6 +8,7 @@ import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { reminderStrings, reminderTexts } from '../../i18n/strings/reminders.ts';
 import { planReminders, reminderLanguage, remindersOn } from '../../logic/reminders.ts';
 import type { PermissionState } from '../../platform/platform.ts';
+import { ImmersionNotes } from '../../ui/ImmersionNotes.tsx';
 import { Button, Empty, Notice, Page, Row, Section, Select, toast, Toggle } from '../../ui/kit.tsx';
 import { ReminderPreparationPage } from './ReminderPreparation.tsx';
 import { ReminderTimesPage, slotsInUse } from './ReminderTimes.tsx';
@@ -92,6 +93,7 @@ export function RemindersPage({ onBack }: { onBack: () => void }) {
           <Toggle label={t.health} hint={t.healthHint} checked={r.health} onChange={(health) => set({ health })} />
         </div>
         {store.settings.minhagPending && on > 0 && <Notice>{texts(calendarStrings).minhagPending}</Notice>}
+        {(r.immersion || r.health) && <ImmersionNotes />}
         {store.settings.manualMode && !store.settings.minhagPending && (r.onot || r.ovulation) && <Notice>{t.manualNote}</Notice>}
         <p class="hint">{t.channel}</p>
       </Section>

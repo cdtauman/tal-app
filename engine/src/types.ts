@@ -143,6 +143,8 @@ export interface EngineResult {
   skipping: SkippingAlert | null;
   next: NextStep;
   immersion: Immersion | null;
+  /** A hefsek is recorded, and the date of the immersion is withheld until a rabbi is asked: there was a birth or miscarriage. */
+  immersionNeedsRabbi: boolean;
   /** Civil date of the estimated ovulation. */
   ovulationDay: number | null;
 }

@@ -1,4 +1,4 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { useStore } from '../core/store.ts';
 import { languageInfo, texts } from '../i18n/index.ts';
 import { appStrings } from '../i18n/strings/app.ts';
@@ -11,8 +11,8 @@ import { SettingsScreen } from '../screens/settings/SettingsScreen.tsx';
 import { SetupScreen } from '../screens/setup/SetupScreen.tsx';
 import { VestotScreen } from '../screens/vestot/VestotScreen.tsx';
 import { Icon, type IconName } from './icons.tsx';
-import { MessageHost, Notice } from './kit.tsx';
-import { DamagedScreen, LockScreen } from './LockScreen.tsx';
+import { dismissMessages, MessageHost, Notice } from './kit.tsx';
+import { DamagedScreen, LockScreen, UnreadableScreen } from './LockScreen.tsx';
 import { goTo, usePlace, type Tab } from './nav.ts';
 import { LockButton, TestingBar } from './TopBar.tsx';
 
@@ -53,6 +53,11 @@ function Main() {
     void store.platform.setLightStatusIcons(true).catch(() => undefined);
     return () => void store.platform.setLightStatusIcons(false).catch(() => undefined);
   }, []);
+  // A file that came after unlocking, when she is already somewhere else in the app.
+  useEffect(() => {
+    const place = store.picked && (store.picked.for === 'backup' ? 'settings' : 'contact');
+    if (place && place !== tab) goTo(place);
+  }, [store.picked]);
   return (
     <div class="shell">
       {/* The calendar has a header of its own, with the message for today. */}
@@ -89,11 +94,16 @@ function Main() {
 export function App() {
   const store = useStore();
   useDocumentStyle();
+  // A question or a message from before the lock must not stay above it, where anyone can read and answer it.
+  useLayoutEffect(() => {
+    if (store.phase === 'locked') dismissMessages();
+  }, [store.phase]);
   return (
     <>
       {store.phase === 'loading' && <main class="gate" aria-busy="true"><p>{texts(appStrings).loading}</p></main>}
       {store.phase === 'locked' && <LockScreen />}
       {store.phase === 'damaged' && <DamagedScreen />}
+      {store.phase === 'unreadable' && <UnreadableScreen />}
       {store.phase === 'ready' && (store.data.welcomed ? <Main /> : <SetupScreen />)}
       <MessageHost />
     </>

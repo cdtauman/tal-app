@@ -251,8 +251,10 @@ export type Headline =
   /** Nothing to say but the date: what comes next depends on a custom that was not chosen yet. */
   | { type: 'today'; day: number }
   | { type: 'hefsek'; from: number; day: number }
-  /** One of the seven clean days, and the immersion night after them. */
-  | { type: 'clean'; day: number; n: number; evening: number }
+  /** One of the seven clean days, and the immersion night after them; null when a rabbi has to be asked for it. */
+  | { type: 'clean'; day: number; n: number; evening: number | null }
+  /** There is no date of immersion to give: a rabbi has to be asked. */
+  | { type: 'immersionAsk'; day: number }
   | { type: 'immersionTonight'; day: number; n: number | null }
   | { type: 'immersion' | 'immersionPassed' | 'nextSighting'; day: number }
   | { type: 'onahToday' | 'nextOnah'; day: number; onot: ExpectedOnah[] };
@@ -269,16 +271,27 @@ export function headline(result: EngineResult, now: Minute, early = false, minha
     return { type: 'hefsek', from, day: Math.max(from, now.day) };
   }
   if (next.afterSunsetOf === null) return { type: 'welcome' };
-  if (!immersion) return { type: 'nextSighting', day: next.afterSunsetOf };
   const n = cleanDayNumber(now.day, result);
+  if (result.immersionNeedsRabbi) {
+    const ask = { type: 'immersionAsk', day: now.day } as const;
+    if (n !== null) return { type: 'clean', day: now.day, n, evening: null };
+    // After the clean days the onot come back to the top, and a notice under it goes on saying to ask.
+    return now.day > result.cycles[result.cycles.length - 1]!.hefsekDay! ? nextOnot(result, now) ?? ask : ask;
+  }
+  if (!immersion) return { type: 'nextSighting', day: next.afterSunsetOf };
   if (immersion.eveningDay === now.day) return { type: 'immersionTonight', day: now.day, n };
   if (immersion.eveningDay > now.day && n !== null) return { type: 'clean', day: now.day, n, evening: immersion.eveningDay };
   if (immersion.eveningDay > now.day) return { type: 'immersion', day: immersion.eveningDay };
+  return nextOnot(result, now) ?? { type: 'immersionPassed', day: immersion.eveningDay };
+}
+
+/** The onah that is now, or the one that comes next. */
+function nextOnot(result: EngineResult, now: Minute): Headline | null {
   const ahead = result.expected.filter((o) => minuteOf(o.to) > minuteOf(now)).sort((a, b) => minuteOf(a.from) - minuteOf(b.from));
   const today = ahead.filter((o) => o.from.day <= now.day);
   if (today.length > 0) return { type: 'onahToday', day: now.day, onot: today };
   const first = ahead[0];
-  if (!first) return { type: 'immersionPassed', day: immersion.eveningDay };
+  if (!first) return null;
   return { type: 'nextOnah', day: first.from.day, onot: ahead.filter((o) => o.first === first.first && o.last === first.last) };
 }
 

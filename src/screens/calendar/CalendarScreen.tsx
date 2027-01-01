@@ -11,6 +11,7 @@ import { allBands, allPassed, coveredMonths, headline, isOver, monthOfDay, month
 import { SeparationCard } from '../../ui/OnahCard.tsx';
 import { Icon } from '../../ui/icons.tsx';
 import { Button, confirmAction, Empty, IconButton, More, Notice, Row, Section, toast } from '../../ui/kit.tsx';
+import { ImmersionNotes } from '../../ui/ImmersionNotes.tsx';
 import { goTo } from '../../ui/nav.ts';
 import { LockButton, TestingBar } from '../../ui/TopBar.tsx';
 import { PrintPage } from '../contact/FilePages.tsx';
@@ -75,6 +76,7 @@ function Status({ data, early, openDay }: { data: AppData; early: boolean; openD
       case 'today': return fill(t.todayLine, { date: today });
       case 'clean': return clean(h.n);
       case 'immersionTonight': return t.immersionTonight;
+      case 'immersionAsk': return t.immersionAsk;
       case 'hefsek': return !early && h.from <= now.day ? t.hefsekOpen : fill(early ? t.earlyArmed : t.canHefsek, { date: shownDate(h.from) });
       case 'immersion': return fill(t.immersionIs, { date: shownDate(h.day) });
       case 'immersionPassed': return allPassed(result, now) ? t.noneAhead : fill(t.immersionPassed, { date: shownDate(h.day) });
@@ -82,7 +84,7 @@ function Status({ data, early, openDay }: { data: AppData; early: boolean; openD
       case 'onahToday': case 'nextOnah': return separation(h.onot);
     }
   })();
-  const second = h.type === 'clean' ? fill(t.immersionIs, { date: shownDate(h.evening) })
+  const second = h.type === 'clean' ? (h.evening === null ? t.immersionAsk : fill(t.immersionIs, { date: shownDate(h.evening) }))
     : h.type === 'immersionTonight' ? h.n !== null && clean(h.n)
     : h.type !== 'today' && fill(t.todayLine, { date: today });
   // What is true today comes first; a message about another day comes after the date of today.
@@ -206,6 +208,7 @@ export function CalendarScreen() {
         </div>
       )}
       {passed && <div class="calendar-notice"><Notice tone="warning">{t.allPassed}</Notice></div>}
+      <div class="calendar-notice"><ImmersionNotes /></div>
       <WaitingQuestion onOpen={() => setOpened({ type: 'question' })} />
       <div class="month-head">
         <button type="button" class="icon-button turn-back" aria-label={t.previousMonth} onClick={() => turn(-1)}><Chevron /></button>

@@ -7,8 +7,9 @@ import { fill, texts } from '../../i18n/index.ts';
 import { calendarStrings } from '../../i18n/strings/calendar.ts';
 import { common } from '../../i18n/strings/common.ts';
 import { activeLocation, customOnahTimes } from '../../logic/calendar.ts';
+import { sameNightTexts } from '../../logic/immersionNotes.ts';
 import { spanText } from '../../ui/OnahCard.tsx';
-import { Button, Field, revealError, Segmented, Sheet, useChanged } from '../../ui/kit.tsx';
+import { Button, Field, Notice, revealError, Segmented, Sheet, useChanged } from '../../ui/kit.tsx';
 import { doneToast } from './actions.tsx';
 
 export function CustomOnahEditor({ date: startDate, onClose }: { date: string; onClose: () => void }) {
@@ -52,6 +53,7 @@ export function CustomOnahEditor({ date: startDate, onClose }: { date: string; o
       />
       {part === 'night' && date && <p class="hint">{fill(t.customNight, { date: civilDateText(dayFromIso(date) - 1) })}</p>}
       {span && <p>{span}</p>}
+      {span && sameNightTexts([{ id: '', date, part, name }], store.result).map((text) => <Notice key={text} tone="warning">{text}</Notice>)}
     </Sheet>
   );
 }

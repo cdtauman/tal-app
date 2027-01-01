@@ -7,6 +7,7 @@ import { contactStrings } from '../../i18n/strings/contact.ts';
 import { exportStrings } from '../../i18n/strings/exports.ts';
 import { nowHere } from '../../logic/calendar.ts';
 import { calendarFile, historyCsv, nothingToSay, partnerMessage, type ShareChoice } from '../../logic/exports.ts';
+import { ImmersionNotes } from '../../ui/ImmersionNotes.tsx';
 import { Button, Checkbox, Field, Notice, Page, revealError, Section, Select, toast, Toggle } from '../../ui/kit.tsx';
 import { HistoryPicker, rangeIsValid, rangeText, useHistoryChoice, writeHistory } from './HistoryPicker.tsx';
 import { addressError, looksLikeEmail } from './MessagePage.tsx';
@@ -102,6 +103,7 @@ export function PhoneCalendarPage({ onBack }: { onBack: () => void }) {
     <Page title={t.phoneCalendar} onBack={onBack} footer={<Button kind="primary" icon="share" onClick={save}>{t.makeFile}</Button>}>
       <Notice tone="warning">{t.fileWarning}</Notice>
       <ShareToggles value={choice} onChange={setChoice} />
+      {choice.immersion && <ImmersionNotes />}
       {tried && !something(choice) && <p class="error" role="alert">{t.partnerChoose}</p>}
       {something(choice) && (
         <Section title={t.preview}>
@@ -157,6 +159,7 @@ export function PartnerPage({ onBack }: { onBack: () => void }) {
         />
       )}
       <ShareToggles value={choice} onChange={setChoice} />
+      {choice.immersion && <ImmersionNotes />}
       {tried && !something(choice) && <p class="error" role="alert">{t.partnerChoose}</p>}
       {something(choice) && (
         <Section title={t.preview}>

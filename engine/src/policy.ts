@@ -51,6 +51,8 @@ export const POLICY = {
   immersionBlockedByOrZarua: rule<boolean>(false, 'observedOnce', '2.2', [7], 'ליל אור זרוע לא דוחה טבילה'),
   immersionRepeatsUntilPermitted: rule<boolean>(
     true, 'assumption', '2.2', [7], 'אם גם הלילה הבא אסור, ממשיכים עד הלילה המותר הראשון'),
+  immersionAfterBirth: rule<'askRabbi' | 'usual'>(
+    'askRabbi', 'gap', '2.2', [10], 'אחרי לידה או הפלה לא מוצג תאריך טבילה, והאפליקציה מפנה לרב'),
 
   // --- Interval -------------------------------------------------------------------------------
   maxIntervalDays: rule<number | null>(null, 'confirmed', '5.1.2', [5], 'אין תקרה לאורך ההפלגה'),

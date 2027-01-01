@@ -11,7 +11,7 @@ import { cases, locations, toEvents } from './cases.ts';
 const OTHER: { [K in PolicyKey]: unknown } = {
   sunZenithDegrees: 90, boundaryMinuteStartsNextOnah: false, onotLocation: 'sourceSighting',
   immersionBlockedOnFastNights: [], tishaBeavOnShabbat: 'ninthOfAv', immersionBlockedByKinds: [], immersionBlockedByOrZarua: true,
-  immersionRepeatsUntilPermitted: false, earlyHefsekAllowed: false,
+  immersionRepeatsUntilPermitted: false, immersionAfterBirth: 'usual', earlyHefsekAllowed: false,
   maxIntervalDays: 40, recentIntervalsConsidered: 1, intervalUprootedAfter: 'itsDay',
   pendingEarlierDateShownWithoutCarry: false, skippedDay30EndsCarry: false, movedDay30ContinuesFrom: 'firstOfMonth', orZaruaOnPendingEarlierDate: false,
   fixedIntervalRepeats: 2, fixedIntervalNeedsSameOnah: false, fixedIntervalFirstOnahMustMatch: false, fixedDateSightings: 2,
@@ -107,6 +107,8 @@ const extra: History[] = [
   story(fixedThen(30)), story(fixedThen(30, 27)),
   story(fixedThen(27).map((d, i) => ({ ...d, birth: i === 4 }))),
   story(spaced(24)),
+  // A hefsek after a birth.
+  story([start, { day: start + 60, birth: true, hefsek: 5 }]),
 ];
 
 const corpus: History[] = [

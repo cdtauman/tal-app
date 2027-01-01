@@ -304,7 +304,7 @@ test('statistics follow the documented definitions', () => {
 });
 
 test('the ready-made customs equal the table in the rules document', () => {
-  const file = readFileSync(new URL('../../../2-כללי-חישוב.md', import.meta.url), 'utf8');
+  const file = readFileSync(new URL('../rules/2-כללי-חישוב.md', import.meta.url), 'utf8');
   const section = file.slice(file.indexOf('## 8.'), file.indexOf('## 9.'));
   const rows = section.split('\n').filter((l) => l.startsWith('| ')).slice(1)
     .map((l) => l.split('|').slice(2, -1).map((x) => x.trim()));

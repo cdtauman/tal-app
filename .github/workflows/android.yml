@@ -11,6 +11,10 @@ concurrency:
   group: test-apk
   cancel-in-progress: true
 
+env:
+  # The certificate of every version installed so far. It is public: it is inside each APK.
+  SIGNATURE: c87bc20e20c8e68b23f896c4d4f3af80f1fb17948a8688557eda0df7a668ef76
+
 jobs:
   apk:
     runs-on: ubuntu-24.04
@@ -25,19 +29,34 @@ jobs:
 
       - run: npm ci
 
-      - name: App tests
-        run: node --test "tests/*.test.ts"
+      # A failure here stops the build, so there is never an APK that did not pass them.
+      - name: Engine and app tests
+        run: npm test
+
+      - name: Saved-file steps of the phone, in Java
+        run: |
+          src=android/app/src
+          "$JAVA_HOME_21_X64/bin/javac" -encoding UTF-8 -d "$RUNNER_TEMP/vault" \
+            $src/main/java/app/tal/calendar/VaultFiles.java $src/test/java/app/tal/calendar/VaultFilesTest.java
+          "$JAVA_HOME_21_X64/bin/java" -cp "$RUNNER_TEMP/vault" app.tal.calendar.VaultFilesTest
 
       - name: Web build
         run: npm run build
 
       - run: npx cap sync android
 
-      # One test signature for all builds, so that a new build installs over the old one and keeps its data.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: debug-keystore
+      # One signature for all builds, so that a new build installs over the old one and keeps its data.
+      # Without this file Gradle would make a new key without a word, and the app on the phone could be replaced only by
+      # deleting it with everything in it. So a key that is missing, or is another one, stops the build.
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then echo "::error::The secret DEBUG_KEYSTORE_BASE64 is missing"; exit 1; fi
+          mkdir -p ~/.android
+          (umask 077 && printf '%s' "$KEYSTORE" | base64 -d > ~/.android/debug.keystore)
+          found=$("$JAVA_HOME_21_X64/bin/keytool" -exportcert -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          if [ "$found" != "$SIGNATURE" ]; then echo "::error::This is not the key of the installed app"; exit 1; fi
 
       # sdkDownload=false: the build stops rather than fetch an SDK part whose terms nobody has accepted.
       - name: APK
@@ -52,7 +71,8 @@ jobs:
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/aapt2" dump permissions "$apk" | tee permissions.txt
           if grep -E "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)" permissions.txt; then exit 1; fi
-          "$tools/apksigner" verify --print-certs "$apk" | head -2
+          "$tools/apksigner" verify --print-certs "$apk" | tee certificate.txt
+          grep -q "certificate SHA-256 digest: $SIGNATURE" certificate.txt
           sha256sum "$apk"
           mv "$apk" tal-test.apk
 

@@ -8,7 +8,7 @@
  *   'assumption'    marked as a guess in the rules document
  *   'gap'           the rules document says nothing; this is a placeholder until it is decided
  *
- * `rule` points to a section of 2-כללי-חישוב.md. `rabbi` lists question numbers from its section 11.
+ * `rule` points to a section of engine/rules/2-כללי-חישוב.md. `rabbi` lists question numbers from its section 11.
  */
 export type Confidence = 'confirmed' | 'observedOnce' | 'assumption' | 'gap';
 

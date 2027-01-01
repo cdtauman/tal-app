@@ -10,7 +10,7 @@ import { contactStrings } from '../../i18n/strings/contact.ts';
 import { readHistory, type ImportProblem } from '../../logic/exports.ts';
 import { Changes } from '../../ui/Changes.tsx';
 import { Button, Notice, Page, Row, Section, TextArea, toast } from '../../ui/kit.tsx';
-import { problemText } from '../calendar/actions.tsx';
+import { doneToast, problemText } from '../calendar/actions.tsx';
 import { LocationPicker } from '../settings/LocationPicker.tsx';
 
 export function ImportPage({ onBack }: { onBack: () => void }) {
@@ -57,7 +57,7 @@ export function ImportPage({ onBack }: { onBack: () => void }) {
   const add = (): void => {
     if (!read || !possible) return;
     store.record('importHistory', (d) => { d.cycles = read.ready; });
-    toast(t.importDone, { label: texts(common).undo, run: () => store.undo() });
+    doneToast(t.importDone);
     onBack();
   };
   return (

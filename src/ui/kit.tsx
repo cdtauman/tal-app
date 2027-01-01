@@ -334,7 +334,8 @@ interface Pending extends ConfirmOptions {
 interface ToastItem {
   id: number;
   text: string;
-  action?: { label: string; run: () => void };
+  /** Once `stillFits` says no, the button would do something else than the message says, and the message goes away. */
+  action?: { label: string; run: () => void; stillFits?: () => boolean };
 }
 
 let showConfirm: ((p: Pending) => void) | null = null;
@@ -393,15 +394,17 @@ export function MessageHost() {
     return () => clearTimeout(timer);
   }, [note]);
   const current = queue[0];
+  const shown = note?.action?.stillFits?.() === false ? null : note;
   return createPortal(
     <>
       {current && <ConfirmDialog key={queue.length} item={current} onDone={() => setQueue((q) => q.slice(1))} />}
       <div class="toast-place" role="status" aria-live="polite">
-        {note && (
-          <div class="toast" key={note.id}>
-            <span>{note.text}</span>
-            {note.action && (
-              <button type="button" onClick={() => { note.action!.run(); setNote(null); }}>{note.action.label}</button>
+        {shown && (
+          <div class="toast" key={shown.id}>
+            <span>{shown.text}</span>
+            {shown.action && (
+              // Closed first, because the action may show a message of its own.
+              <button type="button" onClick={() => { setNote(null); shown.action!.run(); }}>{shown.action.label}</button>
             )}
           </div>
         )}

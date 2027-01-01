@@ -5,29 +5,12 @@ import type { Platform } from '../platform/platform.ts';
 import { openWithCode, sealWithCode, toBytes, fromBytes, type CodeSealed } from './crypto.ts';
 import { computeHistory, pastImmersions, sortCycles, type Computed } from './history.ts';
 import { emptyData, type AppData, type Lang, type Settings } from './model.ts';
-import { Vault } from './vault.ts';
+import { readSteps, stepBetween, without, type UndoLabel, type UndoStep } from './undo.ts';
+import { DamagedVaultError, Vault } from './vault.ts';
 
-/** What an undo step will reverse; the interface turns it into a sentence. */
-export type UndoLabel =
-  | 'addSighting' | 'editSighting' | 'deleteSighting' | 'addHefsek' | 'editHefsek' | 'deleteHefsek' | 'answerPattern'
-  | 'addNote' | 'editNote' | 'deleteNote' | 'addCustomOnah' | 'deleteCustomOnah' | 'markCheck'
-  | 'addObservation' | 'editObservation' | 'deleteObservation' | 'resetChecklist' | 'importHistory'
-  | 'addResource' | 'editResource' | 'deleteResource' | 'deleteContact';
-
-type Undoable = Omit<AppData, 'version' | 'settings' | 'welcomed'>;
-
-export interface UndoStep {
-  label: UndoLabel;
-  /** The civil date the action was about, when it had one. */
-  date?: string;
-  /** Milliseconds since the Unix epoch. */
-  at: number;
-  before: Undoable;
-}
+export type { UndoLabel, UndoStep };
 
 const UNDO_LIMIT = 20;
-
-const undoable = ({ version: _v, settings: _s, welcomed: _w, ...rest }: AppData): Undoable => rest;
 
 interface Saved {
   data: AppData;
@@ -41,7 +24,11 @@ export interface BackupFile {
   sealed: CodeSealed;
 }
 
-export type Phase = 'loading' | 'locked' | 'ready' | 'damaged';
+/**
+ * `damaged`: the file was read and does not open. `unreadable`: the phone did not give the file, or did not take a new one,
+ * so nothing is known about it and nothing may be written over it.
+ */
+export type Phase = 'loading' | 'locked' | 'ready' | 'damaged' | 'unreadable';
 
 export class NotABackupError extends Error {}
 
@@ -100,6 +87,7 @@ export class Store {
     for (const listener of [...this.listeners]) listener();
   }
 
+  /** Can be called again after `unreadable`. */
   async start(): Promise<void> {
     try {
       const state = await this.vault.load();
@@ -113,15 +101,20 @@ export class Store {
       }
     } catch (e) {
       console.error(e);
-      this.phase = 'damaged';
+      this.phase = e instanceof DamagedVaultError ? 'damaged' : 'unreadable';
     }
     this.changed();
   }
 
   private async readVault(): Promise<void> {
-    const saved = JSON.parse(await this.vault.read()) as Saved;
-    this.adopt(saved.data);
-    this.steps = saved.undo;
+    const text = await this.vault.read();
+    try {
+      const saved = JSON.parse(text) as Saved;
+      this.adopt(saved.data);
+      this.steps = readSteps(saved.undo, this.current);
+    } catch (e) {
+      throw new DamagedVaultError(e);
+    }
     this.phase = 'ready';
   }
 
@@ -179,18 +172,22 @@ export class Store {
 
   /** Changes records. The step can be undone. */
   record(label: UndoLabel, change: (draft: AppData) => void, date?: string): void {
+    if (this.phase !== 'ready') return;
     const draft = structuredClone(this.current);
     change(draft);
     draft.cycles = sortCycles(draft.cycles);
-    const step: UndoStep = { label, at: Date.now(), before: undoable(this.current), ...(date ? { date } : {}) };
-    this.steps = [...this.steps, step].slice(-UNDO_LIMIT);
+    this.steps = [...this.steps, stepBetween(label, this.current, draft, date)].slice(-UNDO_LIMIT);
     this.current = draft;
     this.persist();
     this.changed();
   }
 
-  /** Changes that are not part of the history, such as settings. */
+  /**
+   * Changes that are not part of the history, such as settings.
+   * While the data is not open there is nothing to change: an answer that came late, after locking, must not be saved over it.
+   */
   update(change: (draft: AppData) => void): void {
+    if (this.phase !== 'ready') return;
     const draft = structuredClone(this.current);
     change(draft);
     this.current = draft;
@@ -206,9 +203,7 @@ export class Store {
     const step = this.steps[this.steps.length - 1];
     if (!step) return null;
     this.steps = this.steps.slice(0, -1);
-    // Ticks on the checklist are not undo steps, so another step must not take them back.
-    const { checklistDone } = step.label === 'resetChecklist' ? step.before : this.current;
-    this.current = { ...this.current, ...step.before, checklistDone };
+    this.current = without(step, this.current);
     this.persist();
     this.changed();
     return step;
@@ -238,13 +233,14 @@ export class Store {
   }
 
   applyBackup(data: AppData): void {
+    if (this.phase !== 'ready') throw new Error('The data is not open');
     this.adopt(data);
     this.steps = [];
     this.persist();
     this.changed();
   }
 
-  /** Deletes everything, including scheduled reminders and the keys, and starts empty. */
+  /** Deletes everything, including scheduled reminders and the keys, and starts empty. Rejected when it was not all deleted. */
   async eraseAll(): Promise<void> {
     const { language } = this.current.settings;
     await this.platform.scheduleReminders([]);

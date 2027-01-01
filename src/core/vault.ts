@@ -35,6 +35,9 @@ export class DamagedVaultError extends Error {
   }
 }
 
+/** The phone's key store did not answer now. This says nothing about the file, so the file is not called damaged. */
+const mayPass = (e: unknown): boolean => (e as { code?: unknown } | null)?.code === 'KEY';
+
 export class Vault {
   private readonly platform: Platform;
   private file: VaultFile | null = null;
@@ -65,6 +68,7 @@ export class Vault {
       await this.useKey(await this.platform.deviceOpen(this.file.key.sealed));
       return 'open';
     } catch (e) {
+      if (mayPass(e)) throw e;
       throw new DamagedVaultError(e);
     }
   }
@@ -92,6 +96,7 @@ export class Vault {
     try {
       inner = JSON.parse(fromBytes(await this.platform.deviceOpen(key.sealed))) as CodeSealed;
     } catch (e) {
+      if (mayPass(e)) throw e;
       throw new DamagedVaultError(e);
     }
     let raw: Bytes;

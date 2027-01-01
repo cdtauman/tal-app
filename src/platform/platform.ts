@@ -15,6 +15,7 @@ export type PermissionState = 'granted' | 'denied' | 'prompt' | 'unsupported';
 export interface Platform {
   readonly native: boolean;
 
+  /** null only when it is certain that there is no file. When it could not be read, the promise is rejected. */
   readVault(): Promise<string | null>;
   /** Replaces the file in one step, so a crash leaves either the old or the new version. */
   writeVault(text: string): Promise<void>;
@@ -22,6 +23,7 @@ export interface Platform {
 
   /** Encrypts a small secret with a key that never leaves this device. */
   deviceSeal(plain: Bytes): Promise<string>;
+  /** Rejected with the code KEY when the phone could not do it now, and may on the next try. */
   deviceOpen(sealed: string): Promise<Bytes>;
   destroyDeviceKey(): Promise<void>;
 

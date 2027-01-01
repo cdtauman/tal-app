@@ -6,6 +6,7 @@ import { Geolocation } from '@capacitor/geolocation';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Share } from '@capacitor/share';
 import { fromBase64, toBase64 } from '../core/crypto.ts';
+import { vaultFile } from './vaultFile.ts';
 import { pickTextFile } from './web.ts';
 import type { PermissionState, Platform } from './platform.ts';
 
@@ -13,6 +14,10 @@ interface TalNativePlugin {
   deviceSeal(o: { plain: string }): Promise<{ sealed: string }>;
   deviceOpen(o: { sealed: string }): Promise<{ plain: string }>;
   destroyKeys(): Promise<void>;
+  readFile(o: { name: string }): Promise<{ exists: boolean; text?: string }>;
+  writeFile(o: { name: string; text: string }): Promise<void>;
+  moveFile(o: { from: string; to: string }): Promise<void>;
+  deleteFile(o: { name: string }): Promise<void>;
   biometricAvailable(): Promise<{ available: boolean }>;
   biometricSeal(o: { plain: string; prompt: string }): Promise<{ sealed: string }>;
   biometricOpen(o: { sealed: string; prompt: string; cancel: string }): Promise<{ plain: string }>;
@@ -25,27 +30,23 @@ interface TalNativePlugin {
 
 const Native = registerPlugin<TalNativePlugin>('TalNative');
 
-const VAULT = 'vault.json';
-const VAULT_NEXT = 'vault.next.json';
 const CHANNEL = 'reminders';
-const directory = Directory.Data;
 
-async function readFile(path: string): Promise<string | null> {
-  try {
-    const { data } = await Filesystem.readFile({ path, directory, encoding: Encoding.UTF8 });
-    return data as string;
-  } catch {
-    return null;
-  }
-}
-
-async function deleteFile(path: string): Promise<void> {
-  try {
-    await Filesystem.deleteFile({ path, directory });
-  } catch {
-    // Nothing to delete.
-  }
-}
+/**
+ * Our own steps and not those of the Filesystem plugin: it reports a file it may not look at as a missing one,
+ * and its rename deletes the old file before the new one is in its place.
+ */
+const vault = vaultFile({
+  async read(name) {
+    const { exists, text } = await Native.readFile({ name });
+    if (!exists) return null;
+    if (text === undefined) throw new Error('The file came without its text');
+    return text;
+  },
+  write: (name, text) => Native.writeFile({ name, text }),
+  move: (from, to) => Native.moveFile({ from, to }),
+  remove: (name) => Native.deleteFile({ name }),
+});
 
 const state = (value: string): PermissionState =>
   value === 'granted' ? 'granted' : value === 'denied' ? 'denied' : 'prompt';
@@ -62,17 +63,9 @@ async function exactAllowed(): Promise<boolean> {
 export const nativePlatform: Platform = {
   native: true,
 
-  async readVault() {
-    return (await readFile(VAULT)) ?? (await readFile(VAULT_NEXT));
-  },
-  async writeVault(text) {
-    await Filesystem.writeFile({ path: VAULT_NEXT, directory, data: text, encoding: Encoding.UTF8 });
-    await Filesystem.rename({ from: VAULT_NEXT, to: VAULT, directory, toDirectory: directory });
-  },
-  async deleteVault() {
-    await deleteFile(VAULT);
-    await deleteFile(VAULT_NEXT);
-  },
+  readVault: vault.read,
+  writeVault: vault.write,
+  deleteVault: vault.remove,
 
   deviceSeal: async (plain) => (await Native.deviceSeal({ plain: toBase64(plain) })).sealed,
   deviceOpen: async (sealed) => fromBase64((await Native.deviceOpen({ sealed })).plain),

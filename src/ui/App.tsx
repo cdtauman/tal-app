@@ -12,7 +12,7 @@ import { SetupScreen } from '../screens/setup/SetupScreen.tsx';
 import { VestotScreen } from '../screens/vestot/VestotScreen.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { MessageHost, Notice } from './kit.tsx';
-import { DamagedScreen, LockScreen } from './LockScreen.tsx';
+import { DamagedScreen, LockScreen, UnreadableScreen } from './LockScreen.tsx';
 import { goTo, usePlace, type Tab } from './nav.ts';
 import { LockButton, TestingBar } from './TopBar.tsx';
 
@@ -94,6 +94,7 @@ export function App() {
       {store.phase === 'loading' && <main class="gate" aria-busy="true"><p>{texts(appStrings).loading}</p></main>}
       {store.phase === 'locked' && <LockScreen />}
       {store.phase === 'damaged' && <DamagedScreen />}
+      {store.phase === 'unreadable' && <UnreadableScreen />}
       {store.phase === 'ready' && (store.data.welcomed ? <Main /> : <SetupScreen />)}
       <MessageHost />
     </>

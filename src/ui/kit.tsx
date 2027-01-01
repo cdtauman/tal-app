@@ -340,6 +340,7 @@ interface ToastItem {
 
 let showConfirm: ((p: Pending) => void) | null = null;
 let showToast: ((t: ToastItem) => void) | null = null;
+let dismiss: (() => void) | null = null;
 let toastId = 0;
 
 /** Asks before doing something. Resolves false when dismissed. */
@@ -354,6 +355,9 @@ export function toast(text: string, action?: ToastItem['action']): void {
   toastId += 1;
   showToast?.({ id: toastId, text, ...(action ? { action } : {}) });
 }
+
+/** Closes whatever is shown; an open question is answered with no. */
+export const dismissMessages = (): void => dismiss?.();
 
 function ConfirmDialog({ item, onDone }: { item: Pending; onDone: () => void }) {
   const finish = (yes: boolean): void => {
@@ -383,7 +387,15 @@ export function MessageHost() {
   useEffect(() => {
     showConfirm = (p) => setQueue((q) => [...q, p]);
     showToast = setNote;
+    dismiss = () => {
+      setNote(null);
+      setQueue((q) => {
+        for (const p of q) p.answer(false);
+        return [];
+      });
+    };
     return () => {
+      dismiss = null;
       showConfirm = null;
       showToast = null;
     };

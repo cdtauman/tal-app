@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { Contact } from '../../core/model.ts';
 import { OWNER } from '../../config.ts';
 import { useStore } from '../../core/store.ts';
@@ -29,6 +29,10 @@ export function ContactScreen() {
   const store = useStore();
   const t = texts(contactStrings);
   const [opened, setOpened] = useState<Opened | null>(null);
+  // The app was locked while she chose the file: back to where she was.
+  useEffect(() => {
+    if (store.picked?.for === 'import') setOpened('import');
+  }, [store.picked]);
   const { contacts } = store.data;
   const remove = (contact: Contact): void => {
     store.record('deleteContact', (d) => { d.contacts = d.contacts.filter((c) => c.id !== contact.id); });

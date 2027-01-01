@@ -47,8 +47,14 @@ export interface Platform {
   /** Shows one notification in a few seconds. */
   testReminder(title: string, body: string): Promise<void>;
 
-  /** Opens the system share sheet. The user chooses where it goes, and may cancel. */
-  shareFile(name: string, mime: string, content: string): Promise<void>;
+  /**
+   * Opens the system share sheet. The user chooses where it goes, and may cancel.
+   * It returns when the file was handed over, and the other app may still be sending it, so the file stays for a while:
+   * for longer when it is `sealed`, and nobody can read it without its password.
+   */
+  shareFile(name: string, mime: string, content: string, sealed?: boolean): Promise<void>;
+  /** Removes the shared files whose time has passed, or all of them. */
+  cleanShared(all: boolean): Promise<void>;
   /** The same for a message, which a chat app can take as it is. */
   shareMessage(text: string): Promise<void>;
   /** Opens a message in the mail app, filled in. Nothing is sent until the user sends it there. */

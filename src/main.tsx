@@ -6,6 +6,7 @@ import '@fontsource-variable/rubik/index.css';
 import './ui/theme.css';
 import './ui/screens.css';
 import { render } from 'preact';
+import { followBackground } from './core/autoLock.ts';
 import type { Lang } from './core/model.ts';
 import { setStore, Store } from './core/store.ts';
 import { LANGUAGES } from './i18n/index.ts';
@@ -24,14 +25,11 @@ function firstLanguage(): Lang {
 const store = new Store(platform, firstLanguage());
 setStore(store);
 
-let hiddenAt = 0;
-platform.onBackground(() => {
-  hiddenAt = Date.now();
-  if (store.phase === 'ready' && store.settings.lockAfterMinutes === 0) store.lock();
-});
-platform.onForeground(() => {
-  if (hiddenAt && Date.now() - hiddenAt >= store.settings.lockAfterMinutes * 60_000) store.lock();
-});
+followBackground(store);
+/** Files that were shared are removed once there was time enough to send them. */
+const cleanShared = (): void => void platform.cleanShared(false).catch((e: unknown) => console.error(e));
+platform.onForeground(cleanShared);
+cleanShared();
 platform.onBackButton(() => {
   if (closeTopOverlay()) return true;
   if (store.phase === 'ready' && currentTab() !== 'calendar') {

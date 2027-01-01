@@ -32,11 +32,24 @@ export type Phase = 'loading' | 'locked' | 'ready' | 'damaged' | 'unreadable';
 
 export class NotABackupError extends Error {}
 
+/** A file she chose, waiting for the page that asked for it. */
+export interface Picked {
+  for: 'backup' | 'import';
+  /** null when the file could not be read. */
+  text: string | null;
+}
+
 export class Store {
   readonly platform: Platform;
   readonly vault: Vault;
   phase: Phase = 'loading';
   saveFailed = false;
+  /**
+   * Kept here and not in the page: choosing a file puts the app behind the phone's list of files, the app locks,
+   * and the page is gone when the file comes.
+   */
+  picked: Picked | null = null;
+  private pickNumber = 0;
   private current: AppData;
   private steps: UndoStep[] = [];
   private computed: Computed | null = null;
@@ -209,6 +222,31 @@ export class Store {
     return step;
   }
 
+  /** Lets her choose a file. It waits in `picked`, also when the app was locked in the meantime. */
+  async pickFile(purpose: Picked['for'], accept: string): Promise<void> {
+    this.pickNumber += 1;
+    const number = this.pickNumber;
+    let text: string | null = null;
+    try {
+      text = await this.platform.pickTextFile(accept);
+      if (text === null) return;
+    } catch (e) {
+      console.error(e);
+    }
+    if (number !== this.pickNumber) return;
+    this.picked = { for: purpose, text };
+    this.changed();
+  }
+
+  /** The page that asked for the file was left. Locking also removes the page, and then the file goes on waiting. */
+  dropPicked(): void {
+    if (this.phase === 'locked') return;
+    this.pickNumber += 1;
+    if (!this.picked) return;
+    this.picked = null;
+    this.changed();
+  }
+
   /** An encrypted copy of all the data. The code is separate from the lock code and cannot be recovered. */
   async exportBackup(code: string): Promise<string> {
     const file: BackupFile = {
@@ -236,6 +274,7 @@ export class Store {
     if (this.phase !== 'ready') throw new Error('The data is not open');
     this.adopt(data);
     this.steps = [];
+    this.picked = null;
     this.persist();
     this.changed();
   }
@@ -244,7 +283,9 @@ export class Store {
   async eraseAll(): Promise<void> {
     const { language } = this.current.settings;
     await this.platform.scheduleReminders([]);
+    await this.platform.cleanShared(true);
     await this.vault.destroy();
+    this.picked = null;
     this.current = emptyData(language, structuredClone(minhagById('willig').settings));
     this.steps = [];
     await this.vault.create(this.serialize());

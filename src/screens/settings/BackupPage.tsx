@@ -1,9 +1,10 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { isoFromDay, localMoment } from '../../../engine/src/index.ts';
 import type { AppData } from '../../core/model.ts';
 import { NotABackupError, useStore } from '../../core/store.ts';
 import { civilDateShort, isoText } from '../../i18n/dates.ts';
 import { texts } from '../../i18n/index.ts';
+import { common } from '../../i18n/strings/common.ts';
 import { settingsStrings } from '../../i18n/strings/settings.ts';
 import { Button, confirmAction, Field, Notice, Page, revealError, Section, toast } from '../../ui/kit.tsx';
 import { SecretForm } from './SecretForm.tsx';
@@ -18,8 +19,8 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
     const text = await store.exportBackup(passphrase);
     const today = isoFromDay(localMoment(Date.now(), store.settings.location.tz).day);
     try {
-      await store.platform.shareFile(`tal-backup-${today}.json`, 'application/json', text);
-      toast(t.exported);
+      await store.platform.shareFile(`tal-backup-${today}.json`, 'application/json', text, true);
+      toast(t.exported, { label: texts(common).close, run: () => undefined });
     } catch {
       // The share sheet was closed, or the file could not be written.
       setFailed(true);
@@ -48,25 +49,26 @@ interface Opened {
 export function RestoreBackup({ askFirst, onRestored }: { askFirst: boolean; onRestored: () => void }) {
   const store = useStore();
   const t = texts(settingsStrings);
-  const [file, setFile] = useState<string | null>(null);
+  // In the store, because the app may lock while the file is being chosen (see `Store.picked`).
+  const picked = store.picked?.for === 'backup' ? store.picked : null;
+  const file = picked?.text ?? null;
   const [passphrase, setPassphrase] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [opened, setOpened] = useState<Opened | null>(null);
 
-  const choose = async (): Promise<void> => {
-    setError('');
-    try {
-      const text = await store.platform.pickTextFile('.json,application/json');
-      if (text === null) return;
-      setFile(text);
-      setOpened(null);
-      setPassphrase('');
-    } catch {
-      setError(t.notBackup);
-      revealError();
-    }
-  };
+  const form = useRef<HTMLFormElement>(null);
+
+  useEffect(() => () => store.dropPicked(), []);
+  useEffect(() => {
+    if (!picked) return;
+    setOpened(null);
+    setPassphrase('');
+    setError(picked.text === null ? t.notBackup : '');
+    if (picked.text === null) revealError();
+    // After unlocking, the page opens again from its top, and the password is what comes next.
+    else form.current?.scrollIntoView({ block: 'center' });
+  }, [picked]);
   const open = async (e: Event): Promise<void> => {
     e.preventDefault();
     if (file === null) return;
@@ -81,7 +83,7 @@ export function RestoreBackup({ askFirst, onRestored }: { askFirst: boolean; onR
         revealError();
       }
     } catch (x) {
-      if (x instanceof NotABackupError) setFile(null);
+      if (x instanceof NotABackupError) store.dropPicked();
       setError(x instanceof NotABackupError ? t.notBackup : t.wrongPassphrase);
       revealError();
     } finally {
@@ -101,10 +103,10 @@ export function RestoreBackup({ askFirst, onRestored }: { askFirst: boolean; onR
 
   return (
     <div class="stack">
-      <Button onClick={() => void choose()}>{t.chooseFile}</Button>
+      <Button onClick={() => { setError(''); void store.pickFile('backup', '.json,application/json'); }}>{t.chooseFile}</Button>
       {error && <Notice tone="warning" alert>{error}</Notice>}
       {file !== null && !opened && (
-        <form class="form" onSubmit={(e) => void open(e)}>
+        <form class="form" ref={form} onSubmit={(e) => void open(e)}>
           <Field
             label={t.passphrase} hint={t.fileChosen} type="password" autocomplete="off" dir="ltr" value={passphrase}
             onInput={(e) => setPassphrase(e.currentTarget.value)}

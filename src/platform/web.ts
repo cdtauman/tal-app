@@ -117,6 +117,7 @@ export const webPlatform: Platform = {
   },
 
   shareFile: async (name, mime, content) => download(name, mime, content),
+  cleanShared: async () => undefined,
   shareMessage: (text) => (navigator.share ? navigator.share({ text }) : navigator.clipboard.writeText(text)),
   async composeMail(to, subject, body) {
     window.location.href = mailLink(to, subject, body);

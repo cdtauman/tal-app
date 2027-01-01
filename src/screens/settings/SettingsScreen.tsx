@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { getStore, useStore } from '../../core/store.ts';
 import { languageInfo, plural, texts } from '../../i18n/index.ts';
 import { locationStrings } from '../../i18n/strings/location.ts';
@@ -44,6 +44,10 @@ export function SettingsScreen() {
   const store = useStore();
   const { settings } = store;
   const [open, setOpen] = useState<keyof typeof PAGES | null>(null);
+  // The app was locked while she chose the file: back to where she was.
+  useEffect(() => {
+    if (store.picked?.for === 'backup') setOpen('backup');
+  }, [store.picked]);
   const t = texts(settingsStrings);
   const r = texts(reminderStrings);
   const kinds = remindersOn(settings.reminders);

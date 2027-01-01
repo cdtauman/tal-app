@@ -48,6 +48,34 @@ const vault = vaultFile({
   remove: (name) => Native.deleteFile({ name }),
 });
 
+/** Files handed to other apps, each in a folder named by the time at which it may be removed. */
+const SHARED = 'share';
+const HOUR = 3_600_000;
+const KEEP_READABLE = HOUR;
+const KEEP_SEALED = 24 * HOUR;
+
+const NO_SUCH_FILE = 'OS-PLUG-FILE-0008';
+
+/** The share sheet says when a file was handed over and never when it was sent, so time is all there is to go by. */
+async function cleanShared(all: boolean): Promise<void> {
+  const now = Date.now();
+  const inCache = { directory: Directory.Cache };
+  try {
+    const { files } = await Filesystem.readdir({ path: SHARED, ...inCache });
+    for (const { name, type } of files) {
+      const until = Number(/^(\d+)-/.exec(name)?.[1] ?? 0);
+      // A time too far ahead means that the clock of the phone was moved back.
+      if (!all && until > now && until <= now + KEEP_SEALED) continue;
+      const path = `${SHARED}/${name}`;
+      // A file that is not in a folder was left by an earlier version.
+      if (type === 'file') await Filesystem.deleteFile({ path, ...inCache });
+      else await Filesystem.rmdir({ path, recursive: true, ...inCache });
+    }
+  } catch (e) {
+    if ((e as { code?: unknown }).code !== NO_SUCH_FILE) throw e;
+  }
+}
+
 const state = (value: string): PermissionState =>
   value === 'granted' ? 'granted' : value === 'denied' ? 'denied' : 'prompt';
 
@@ -118,18 +146,23 @@ export const nativePlatform: Platform = {
     });
   },
 
-  async shareFile(name, _mime, content) {
-    // The cache copy is removed as soon as the share sheet closes.
-    const path = `share/${name}`;
-    const { uri } = await Filesystem.writeFile({
-      path, directory: Directory.Cache, data: content, encoding: Encoding.UTF8, recursive: true,
-    });
+  async shareFile(name, _mime, content, sealed = false) {
+    await cleanShared(false).catch((e: unknown) => console.error(e));
+    // A folder of its own, so that a second file of the same name does not replace one that is still being sent.
+    const until = Date.now() + (sealed ? KEEP_SEALED : KEEP_READABLE);
+    const folder = `${SHARED}/${until}-${crypto.randomUUID()}`;
     try {
+      const { uri } = await Filesystem.writeFile({
+        path: `${folder}/${name}`, directory: Directory.Cache, data: content, encoding: Encoding.UTF8, recursive: true,
+      });
       await Share.share({ title: name, files: [uri] });
-    } finally {
-      setTimeout(() => void Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => undefined), 60_000);
+    } catch (e) {
+      // Nobody took it.
+      await Filesystem.rmdir({ path: folder, directory: Directory.Cache, recursive: true }).catch(() => undefined);
+      throw e;
     }
   },
+  cleanShared,
   shareMessage: async (text) => void (await Share.share({ text })),
   composeMail: (to, subject, body) => Native.composeMail({ to, subject, body }),
   print: (title, html) => Native.print({ title, html }),

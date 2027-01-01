@@ -30,7 +30,7 @@ export const phone = {
   },
 };
 
-const missing = (): Error => new Error('File does not exist');
+const missing = (): Error => Object.assign(new Error('File does not exist'), { code: 'OS-PLUG-FILE-0008' });
 const at = (folder: unknown, path: unknown): string => `${String(folder)}/${String(path)}`;
 
 function step(name: string, file: string): void {

@@ -44,14 +44,14 @@ export function ImportPage({ onBack }: { onBack: () => void }) {
   }, [checked, text]);
 
   const change = (value: string): void => { setText(value); setChecked(false); };
-  const pick = async (): Promise<void> => {
-    try {
-      const content = await store.platform.pickTextFile('.csv,.txt,text/csv,text/plain');
-      if (content !== null) { setText(content); setChecked(true); }
-    } catch {
-      toast(t.exportFailed);
-    }
-  };
+  // In the store, because the app may lock while the file is being chosen (see `Store.picked`).
+  const picked = store.picked?.for === 'import' ? store.picked : null;
+  useEffect(() => () => store.dropPicked(), []);
+  useEffect(() => {
+    if (!picked) return;
+    if (picked.text === null) toast(t.exportFailed);
+    else { setText(picked.text); setChecked(true); }
+  }, [picked]);
   const reason: Record<ImportProblem['type'], string> = { date: t.badDate, time: t.badTime, hefsek: t.badHefsek, place: t.badPlace };
   const possible = read !== null && read.fresh.length > 0 && read.after !== null && read.after.error === null;
   const add = (): void => {
@@ -67,7 +67,7 @@ export function ImportPage({ onBack }: { onBack: () => void }) {
         ? <Button kind="primary" onClick={add}>{t.importAdd}</Button>
         : <Button kind="primary" disabled={!text.trim() || checked} onClick={() => setChecked(true)}>{t.importCheck}</Button>}
     >
-      <Button icon="list" onClick={() => void pick()}>{t.importFile}</Button>
+      <Button icon="list" onClick={() => void store.pickFile('import', '.csv,.txt,text/csv,text/plain')}>{t.importFile}</Button>
       <div>
         <p class="hint">{t.importIntro}</p>
         {/* From left to right, as it is typed: inside a Hebrew line the two dates would change places. */}
